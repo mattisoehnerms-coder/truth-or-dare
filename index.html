@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0614">
+<title>Truth or Dare</title>
+<style>
+:root{
+  --bg1:#0a0614;--bg2:#120a26;--glass:rgba(255,255,255,.07);
+  --line:rgba(255,255,255,.14);--fg:#f2effa;--dim:#9a93b5;
+  --g1:#8b5cf6;--g2:#3b82f6;--hot:#f0abfc;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;color:var(--fg);font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+body{min-height:100dvh;background:
+  radial-gradient(900px 600px at 85% -10%,rgba(139,92,246,.35),transparent 60%),
+  radial-gradient(800px 700px at -15% 40%,rgba(59,130,246,.28),transparent 60%),
+  radial-gradient(700px 700px at 70% 110%,rgba(168,85,247,.22),transparent 60%),
+  linear-gradient(160deg,var(--bg1),var(--bg2) 60%,#1a1038);
+  background-attachment:fixed;}
+.app{max-width:560px;margin:0 auto;padding:22px 18px calc(26px + env(safe-area-inset-bottom));min-height:100dvh;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+h1{font-size:1.3rem;font-weight:700;margin:6px 0 0;letter-spacing:.02em}
+h1 b{background:linear-gradient(90deg,var(--g1),#60a5fa);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--dim);font-size:.92rem;margin:8px 0 6px;line-height:1.45}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:26px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 8px 32px rgba(0,0,0,.35)}
+.sec{padding:18px 18px 20px;margin-top:16px}
+.sechead{font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin:0 0 12px}
+input[type=text]{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:16px;color:var(--fg);font-size:1.1rem;padding:14px 16px;outline:none;transition:border-color .2s}
+input[type=text]:focus{border-color:var(--g1);box-shadow:0 0 0 3px rgba(139,92,246,.18)}
+.seg{display:flex;gap:10px;margin-top:10px}
+.seg button{flex:1;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;color:var(--dim);font-size:1rem;padding:14px 0;cursor:pointer;transition:all .2s}
+.seg button.on{color:#fff;border-color:transparent;background:linear-gradient(135deg,var(--g1),var(--g2));box-shadow:0 4px 18px rgba(139,92,246,.35)}
+.tiles{display:flex;flex-wrap:wrap;gap:9px}
+.tile{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;color:var(--dim);font-size:.95rem;padding:12px 18px;cursor:pointer;transition:all .2s;user-select:none}
+.tile.on{color:#fff;border-color:transparent;background:linear-gradient(135deg,var(--g1),var(--g2));box-shadow:0 4px 16px rgba(99,102,241,.35)}
+button{font-family:inherit}
+.primary{width:100%;margin-top:26px;border:0;border-radius:20px;font-size:1.15rem;font-weight:700;padding:19px;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--g1),var(--g2));box-shadow:0 10px 34px rgba(109,79,247,.45);transition:transform .15s,opacity .2s}
+.primary:active{transform:scale(.98)}
+.primary:disabled{opacity:.35;box-shadow:none}
+/* Spiel */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+.lv{display:flex;gap:8px}
+.lv button{width:46px;height:46px;border-radius:16px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(12px);color:var(--fg);font-size:1.35rem;cursor:pointer}
+.lv button:disabled{opacity:.3}
+.lvname{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);text-align:right}
+.lvname b{display:block;color:var(--fg);font-size:1rem;letter-spacing:.02em;text-transform:none;margin-top:3px}
+.dots{display:flex;gap:5px;margin-top:14px}
+.dots i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.14)}
+.dots i.on{background:linear-gradient(90deg,var(--g1),var(--g2));box-shadow:0 0 8px rgba(139,92,246,.6)}
+.dots i.half{background:linear-gradient(90deg,var(--g1) var(--p),rgba(255,255,255,.14) var(--p))}
+.state{display:flex;gap:10px;margin-top:16px;padding:12px}
+.state>div{flex:1;min-width:0;padding:10px 10px 12px;border-radius:20px;background:rgba(255,255,255,.04);display:flex;flex-direction:column;align-items:center;gap:6px}
+.state .n{width:100%;text-align:center;font-weight:600;font-size:.9rem;margin-bottom:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.state .n em{display:block;font-style:normal;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;margin:2px 0 0;color:var(--hot)}
+.fig{width:46px;height:72px;display:block;flex:none;overflow:visible}
+.fig .sk{fill:none;stroke:#c3b1dd;stroke-width:5.6;stroke-linecap:round}
+.fig .sk2{fill:none;stroke:#c3b1dd;stroke-width:4.2;stroke-linecap:round}
+.fig .skf{fill:#c3b1dd}
+.fig .cl{fill:var(--g1)}
+.fig .cl2{fill:var(--g2)}
+.fig .un{fill:var(--hot);opacity:.9}
+.fig .rr{fill:none;stroke:var(--hot);stroke-width:1.8}
+.tags{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.tags s{text-decoration:none;font-size:.66rem;color:#cfc9e6;background:rgba(255,255,255,.09);border-radius:999px;padding:2px 8px}
+.tags s.hot{color:var(--hot);background:rgba(240,171,252,.14)}
+.card{flex:1;display:flex;flex-direction:column;justify-content:center;padding:30px 6px 24px;min-height:190px}
+.card .k{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;margin-bottom:14px;color:var(--hot)}
+.card .k.truth{color:#93c5fd}
+.card p{margin:0;font-size:clamp(1.4rem,5.6vw,1.95rem);line-height:1.35;font-weight:500;text-wrap:balance}
+.card.in p{animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.actions{display:flex;gap:12px}
+.actions button{flex:1;border:0;border-radius:20px;font-size:1.1rem;font-weight:700;padding:20px 0;cursor:pointer;transition:transform .15s}
+.actions button:active{transform:scale(.97)}
+.actions .truth{color:#dbeafe;background:rgba(96,165,250,.16);border:1px solid rgba(96,165,250,.35)}
+.actions .dare{color:#fff;background:linear-gradient(135deg,var(--g1),var(--g2));box-shadow:0 8px 26px rgba(109,79,247,.4)}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+.link{background:none;border:0;color:var(--dim);font-size:.85rem;text-decoration:underline;cursor:pointer;padding:6px}
+.punish{width:100%;margin-top:12px;border:0;border-radius:20px;font-size:1.05rem;font-weight:700;padding:17px 0;cursor:pointer;color:#ffe4e6;background:linear-gradient(135deg,#f43f5e,#b91c1c);box-shadow:0 8px 26px rgba(244,63,94,.35);transition:transform .15s}
+.punish:active{transform:scale(.98)}
+.foot{gap:4px;flex-wrap:wrap}
+.albl{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:18px 0 0;text-align:center}
+.arow{display:flex;gap:6px;margin-top:10px}
+.arow button{flex:1 1 0;min-width:0;min-height:48px;display:flex;align-items:center;justify-content:center;padding:10px 2px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--dim);font-size:clamp(9px,3.55vw,min(14px,.88rem));line-height:1.1;white-space:nowrap;cursor:pointer;transition:all .2s;touch-action:manipulation}
+.arow button.on{color:#fff;border-color:transparent;background:linear-gradient(135deg,#f97316,#ec4899);box-shadow:0 4px 18px rgba(236,72,153,.4)}
+.card .k.pun{color:#fb7185}
+.card .k.fin{color:#e879f9}
+/* Stimme an/aus */
+.togglerow{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px}
+.toglbl{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.tog{position:relative;width:54px;height:30px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06);cursor:pointer;transition:background .2s,border-color .2s;padding:0}
+.tog i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#cfc9e6;transition:transform .2s,background .2s}
+.tog.on{background:linear-gradient(135deg,#22d3ee,#3b82f6);border-color:transparent;box-shadow:0 6px 20px rgba(34,211,238,.35)}
+.tog.on i{transform:translateX(24px);background:#fff}
+/* Ergänzungen: Nur-Pflicht, Verlauf, Finale, NC, TTS */
+.opts{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.sw{display:flex;align-items:center;gap:9px;color:var(--dim);font-size:.9rem;cursor:pointer;user-select:none}
+.sw input{width:18px;height:18px;accent-color:var(--hot);cursor:pointer}
+.log{max-height:280px;overflow:auto;padding:14px 16px;margin-top:12px}
+.log .le{font-size:.8rem;color:#cfc9e6;line-height:1.45;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.08)}
+.log .le:last-child{border-bottom:0}
+.log .le b{color:var(--hot);font-weight:700;margin-right:8px}
+.log .le i{font-style:normal;color:var(--dim);font-size:.66rem;letter-spacing:.05em;margin-right:8px}
+.finale{width:100%;margin-top:12px;border:0;border-radius:20px;font-size:1.1rem;font-weight:700;padding:18px 0;cursor:pointer;color:#fff;background:linear-gradient(135deg,#d946ef,#f43f5e);box-shadow:0 10px 34px rgba(217,70,239,.45);transition:transform .15s}
+.finale:active{transform:scale(.98)}
+.finale.pulse{animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+.actions .finale{margin-top:0}
+.tov{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,3,12,.84);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.tbox{width:100%;max-width:420px;padding:30px 24px;text-align:center}
+.tlbl{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin:0 0 6px}
+.tclose{width:100%;border:0;border-radius:18px;font-size:1.05rem;font-weight:700;padding:16px 0;cursor:pointer;color:#fff;background:linear-gradient(135deg,#f43f5e,#b91c1c)}
+/* Stufen-Banner */
+.toast{position:fixed;top:14px;left:50%;transform:translate(-50%,-140%);z-index:60;display:flex;flex-direction:column;align-items:center;gap:1px;padding:12px 22px;border-radius:18px;background:rgba(14,9,30,.92);border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 34px rgba(0,0,0,.45);transition:transform .35s ease;pointer-events:none;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+.toast small{font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.toast b{font-size:1rem;color:var(--hot)}
+.toast span{font-size:.8rem;color:var(--fg)}
+/* Stimmenauswahl */
+.vrow{display:flex;gap:8px;margin-top:8px}
+.vrow select{flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;color:var(--fg);font-size:.82rem;padding:9px 10px}
+.vrow button{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--fg);border-radius:14px;font-size:.82rem;padding:9px 12px;cursor:pointer}
+/* Verlauf-Statistik */
+.stats{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+.stats span{font-size:.72rem;color:#e9e3f8;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:999px;padding:5px 10px}
+.stats span b{color:var(--hot);font-weight:700}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Start -->
+  <section id="setup1" hidden>
+    <h1><b>Truth or Dare</b></h1>
+    <p class="sub">Zwei Personen. Eine Stimme, die bestimmt, was passiert.</p>
+
+    <div class="glass sec">
+      <p class="sechead">Person A</p>
+      <input type="text" id="na" autocomplete="off" maxlength="20" placeholder="Name">
+      <div class="seg" data-for="ga"><button type="button" data-g="m">Männlich</button><button type="button" data-g="f">Weiblich</button></div>
+      <div class="tiles" id="cloA" style="margin-top:12px" hidden></div>
+    </div>
+
+    <div class="glass sec">
+      <p class="sechead">Person B</p>
+      <input type="text" id="nb" autocomplete="off" maxlength="20" placeholder="Name">
+      <div class="seg" data-for="gb"><button type="button" data-g="m">Männlich</button><button type="button" data-g="f">Weiblich</button></div>
+      <div class="tiles" id="cloB" style="margin-top:12px" hidden></div>
+    </div>
+
+    <button class="primary" id="next" disabled>Weiter</button>
+  </section>
+
+  <section id="setup2" hidden>
+    <div class="glass sec">
+      <p class="sechead">Erlaubte Inhalte</p>
+      <div class="tiles" id="feat"></div>
+    </div>
+
+    <div class="opts">
+      <label class="sw"><input type="checkbox" id="onlyc"> Nur Pflichten</label>
+    </div>
+
+    <button class="primary" id="go" disabled>Spiel starten</button>
+    <div class="foot" style="justify-content:center"><button class="link" id="back">Zurück</button></div>
+  </section>
+
+  <!-- Spiel -->
+  <section id="game" hidden>
+    <div class="top">
+      <div class="lv">
+        <button id="down" aria-label="Stufe zurück">−</button>
+        <button id="up" aria-label="Stufe vor">+</button>
+      </div>
+      <div class="lvname">Stufe <span id="lvn"></span> / 7<b id="lvname"></b></div>
+    </div>
+    <div class="dots" id="dots"></div>
+
+    <div class="glass state" id="state"></div>
+
+    <div class="card" id="card">
+      <div class="k" id="k"></div>
+      <p id="txt"></p>
+    </div>
+
+    <p class="albl">Wie nah bist du gerade?</p>
+    <div class="arow" id="arow"><button type="button">noch ruhig</button><button type="button">geil</button><button type="button">sehr nah</button><button type="button">am Rand</button></div>
+    <div class="togglerow">
+      <span class="toglbl">Stimme</span>
+      <button type="button" class="tog" id="ttstog" role="switch" aria-checked="false" aria-label="Stimme an oder aus"><i></i></button>
+    </div>
+    <div class="vrow" id="vrow" hidden>
+      <select id="voicesel" aria-label="Stimme wählen"></select>
+      <button type="button" id="vtest">Hörprobe</button>
+    </div>
+    <div class="actions">
+      <button class="truth" id="truth">Wahrheit</button>
+      <button class="dare" id="dare">Pflicht</button>
+    </div>
+    <button class="punish" id="punbtn" type="button">Bestrafung</button>
+    <button class="finale" id="finbtn" type="button">Finale – jetzt kommen</button>
+    <div class="foot">
+      <button class="link" id="skip">Überspringen</button>
+      <button class="link" id="logbtn">Verlauf</button>
+      <button class="link" id="reset">Neu starten</button>
+    </div>
+  </section>
+
+  <!-- Verlauf-Overlay -->
+  <div class="tov" id="lov" hidden>
+    <div class="glass tbox" style="text-align:left">
+      <p class="tlbl" style="text-align:center">Verlauf dieser Session</p>
+      <div class="stats" id="stats"></div>
+      <div class="log" id="log"></div>
+      <button class="tclose" id="lclose" type="button" style="margin-top:14px">Schließen</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden><small>Stufe</small><b id="toastn"></b><span id="toastname"></span></div>
+
+</div>
+
+<script>
+'use strict';
+/* ---------- Zustand ---------- */
+const $=id=>document.getElementById(id);
+const KEY='tod-solo-v2';
+const LEVELS=['Flirty','Über der Kleidung','Ausziehen','Oral','Mit der Hand','Ficken','Abspritzen','Gefesselt'];
+const LAST=LEVELS.length-1;
+const PER=5;                       // Aufgaben pro Stufe, bis es von selbst weitergeht
+const FEATS=[['toy','Vibrator / Spielzeug'],['creampie','Creampie'],['anal','In den Arsch ficken'],['bondage','Fesseln / Bondage'],['daddy','Daddy / Mommy'],['deep','Deepthroat'],['face','Facesitting'],['edge','Edging / Orgasmuskontrolle'],['hair','Haare ziehen'],['cum','Cum Play'],['dp','Doppelpenetration'],['public','Öffentlich / riskant'],['dom','Dominanz & Gehorsam'],
+['swallow','Sperma schlucken'],['lick','Sperma aus der Pussy lecken'],['multi','Mehrfach abspritzen lassen'],
+['longedge','Lange Edging-Phasen'],['humil','Sehr demütigende Formulierungen'],['force','Zwang / „Du hast keine Wahl“'],
+['nc','NC-Modus'],['neko','Catgirl-Modus'],
+['spank','Klaps & Züchtigung'],['blind','Augenbinde'],['gag','Knebel'],['plug','Anal-Plug']];
+const LVCOL=[['#8b5cf6','#3b82f6'],['#818cf8','#38bdf8'],['#a855f7','#ec4899'],['#ec4899','#fb7185'],['#fb923c','#f43f5e'],['#f43f5e','#d946ef'],['#f59e0b','#f43f5e'],['#ef4444','#7c3aed']];
+let S=null, recent=[], VOICE=null, toastT=0, WL=null;
+
+const newP=(name,g)=>({name,g,rock:false,clo:{hose:true,rock:false,top:true,bra:g==='f',under:true,socks:true},oral:0,hand:0,fucked:0,creamed:0,tied:0,edge:0,came:0,dom:0});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY));}catch(e){return null;}};
+
+/* ---------- Sprache ---------- */
+const r=a=>a[Math.floor(Math.random()*a.length)];
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const K={n:0,a:1,d:2};
+const E={m:['','en','em'],f:['e','e','er'],n:['','','em'],p:['e','e','en']};
+const m=(c,x)=>c[x].g==='m';
+const f=(c,x)=>c[x].g==='f';
+const pn=(c,x,k)=>m(c,x)?['er','ihn','ihm'][K[k]]:['sie','sie','ihr'][K[k]];
+const pos=(c,x,k,g,n)=>(m(c,x)?'sein':'ihr')+E[g][K[k]]+' '+n;
+const dm=(c,x)=>m(c,x)?'Daddy':'Mommy';
+const DN=(c,x)=>S.feat.daddy?dm(c,x):c[x].name;
+const bt=(c,x,k)=>c[x].clo.rock?['der Rock','den Rock','dem Rock'][K[k]]:['die Hose','die Hose','der Hose'][K[k]];
+const uw=(c,x)=>m(c,x)?'die Boxershorts':'das Höschen';
+const cock=(c,x)=>pos(c,x,'a','m','Schwanz');
+const tits=(c,x)=>pos(c,x,'a','p','Titten');
+const naked=(c,x)=>!c[x].clo.top&&!c[x].clo.bra&&!c[x].clo.under;
+const stripAll=x=>{x.clo.top=x.clo.bra=x.clo.under=x.clo.socks=0;};
+const esc=s=>s.replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+const G=c=>{c.dom.dom++;};
+
+/* ---------- Aufgaben ----------
+   D(stufe, features, rollen, bedingung, effekt, text)  /  T(stufe, bedingung, text), TF(stufe, features, bedingung, text)
+   features: Array oder null. Ein Task gilt nur, wenn alle seine Features erlaubt sind. */
+const TASKS=[];
+const D=(l,f,ro,need,fx,txt)=>TASKS.push({l:l,k:'dare',f:f||[],ro:ro,need:need,fx:fx,txt:txt});
+const T=(l,need,txt)=>TASKS.push({l:l,k:'truth',f:[],ro:0,need:need,txt:txt});
+const TF=(l,feat,need,txt)=>TASKS.push({l:l,k:'truth',f:feat||[],ro:0,need:need,txt:txt});
+
+/* Stufe 0 – Flirty */
+T(0,null,c=>`${c.a.name}, welcher Teil von ${c.b.name} macht dich gerade am meisten an?`);
+T(0,null,c=>`${c.a.name}, sag ${c.b.name}, wie du ${pn(c,'b','a')} haben willst. Langsam. Wort für Wort.`);
+T(0,null,c=>`${c.a.name}, woran denkst du, wenn du es dir selbst machst?`);
+T(0,null,c=>`${c.a.name}, was war das Geilste, das dir je jemand angetan hat?`);
+TF(0,['public'],null,c=>`${c.a.name}, wo würdest du dich gern machen lassen, während jemand zusehen könnte?`);
+TF(0,['public'],null,c=>`${c.a.name}, wie laut bist du, wenn du kommst? Demonstriere es leise.`);
+D(0,null,0,null,null,c=>`${c.a.name}, flüstere ${c.b.name} ins Ohr, was du gleich mit ${pn(c,'b','d')} anstellen willst. Nicht mehr als ein Satz.`);
+D(0,null,0,null,null,c=>`${c.b.name}, dreh dich um. ${c.a.name}, schau dir ${pn(c,'b','a')} zehn Sekunden an und sag dann ein einziges Wort.`);
+D(0,null,0,null,null,c=>`${c.a.name}, stell dich ganz nah vor ${c.b.name}. Berühren verboten. Atmet zusammen.`);
+TF(0,['public'],null,c=>`${c.a.name}, was würdest du mit ${c.b.name} an einem Ort machen, an dem ihr ertappt werden könntet?`);
+D(0,['dom'],1,null,G,c=>`${c.sub.name}, knie dich vor ${c.dom.name}. Hände auf den Rücken. Sag: „Heute machst du mit mir, was du willst, ${DN(c,'dom')}.“`);
+D(0,['dom'],1,null,G,c=>`${c.dom.name}, leg ${c.sub.name} eine Hand in den Nacken und sag ${pn(c,'sub','d')}, was heute mit ${pn(c,'sub','d')} passiert.`);
+D(0,['daddy','dom'],1,null,G,c=>`${c.sub.name}, nenn ${c.dom.name} einmal leise „${DN(c,'dom')}“ und schau dabei hoch.`);
+D(0,['daddy','dom'],1,null,G,c=>S.feat.daddy?`${c.sub.name}, sag mit ${c.dom.name}s Namen und „${DN(c,'dom')}“ in einem Satz, was du willst.`:`${c.sub.name}, sag ${c.dom.name} in einem Satz, was du willst. Nenn ${pn(c,'dom','a')} dabei beim Namen.`);
+
+/* Stufe 1 – Über der Kleidung */
+D(1,null,0,c=>c.b.clo.hose||c.b.clo.rock,null,c=>`${c.a.name}, fass ${c.b.name} zwischen die Beine. Über ${bt(c,'b','a')}. Nur die flache Hand, ganz langsam.`);
+D(1,null,0,c=>c.b.clo.hose||c.b.clo.rock,null,c=>`${c.a.name}, dreh ${c.b.name} um und streichle ${pos(c,'b','a','m','Arsch')}. Über ${bt(c,'b','a')}, mit beiden Händen.`);
+D(1,null,0,c=>f(c,'b')&&c.b.clo.top,null,c=>`${c.a.name}, leg beide Hände auf ${tits(c,'b')} und wieg sie langsam. Noch über dem Oberteil.`);
+D(1,null,0,c=>m(c,'b')&&(c.b.clo.hose||c.b.clo.rock),null,c=>`${c.a.name}, reib ${cock(c,'b')} durch ${bt(c,'b','a')}, bis man es sehen kann.`);
+D(1,null,0,null,null,c=>`${c.a.name}, drück ${c.b.name} an die Wand. Körper an Körper. Reib dich langsam an ${pn(c,'b','d')}.`);
+D(1,null,0,null,null,c=>`${c.a.name}, reib dich an ${pos(c,'b','d','m','Oberschenkel')}, bis ${c.b.name} „Stopp“ sagt. ${c.b.name}, lass dir Zeit.`);
+D(1,['toy'],0,c=>c.b.clo.hose||c.b.clo.rock,null,c=>`${c.a.name}, lege den Vibrator zwischen ${c.b.name}s Beine. Über ${bt(c,'b','a')}. Er bleibt aus.`);
+D(1,['public'],0,null,null,c=>`${c.a.name}, küsse ${c.b.name} so, als käme gleich jemand ins Zimmer.`);
+D(1,['dom'],1,null,G,c=>`${c.dom.name}, zieh ${c.sub.name} mit dem Rücken an dich. Deine Hände bleiben vorne auf dem Körper. ${c.sub.name}, du drehst dich nicht um.`);
+D(1,['dom'],1,null,G,c=>`${c.sub.name}, halt still. ${c.dom.name}, fahr mit einer Hand an ${c.sub.name} herunter, vom Hals bis zum Saum. Einmal. Mehr gibt es noch nicht.`);
+T(1,null,c=>`${c.a.name}, wie sehr willst du gerade, dass ${c.b.name} dich anfasst? Sag es in einem Satz, der mit „Ich will“ anfängt.`);
+T(1,null,c=>m(c,'a')?`${c.a.name}, wie hart bist du gerade?`:`${c.a.name}, wie nass bist du gerade?`);
+T(1,null,c=>`${c.a.name}, was soll ${c.b.name} dir als Erstes ausziehen?`);
+TF(1,['public'],null,c=>`${c.a.name}, woran merkst du bei ${c.b.name}, dass es zu viel wird – und woran, dass es genau richtig ist?`);
+
+/* Stufe 2 – Ausziehen */
+D(2,null,0,c=>c.b.clo.hose||c.b.clo.rock,c=>{c.b.clo.hose=0;c.b.clo.rock=0;},c=>`${c.a.name}, zieh ${c.b.name} ${bt(c,'b','a')} aus. Langsam. ${cap(uw(c,'b'))} bleibt an.`);
+D(2,null,0,c=>!c.b.clo.hose&&!c.b.clo.rock&&c.b.clo.under,c=>{c.b.clo.under=0;},c=>`${c.a.name}, zieh ${c.b.name} ${uw(c,'b')} runter. Bis zu den Knien, dann ganz.`);
+D(2,null,0,c=>c.a.clo.hose||c.a.clo.rock,c=>{c.a.clo.hose=0;c.a.clo.rock=0;},c=>`${c.a.name}, zieh ${bt(c,'a','a')} aus, während ${c.b.name} zusieht. Dreh dich dabei um.`);
+D(2,null,0,c=>!c.a.clo.hose&&!c.a.clo.rock&&c.a.clo.under,c=>{c.a.clo.under=0;},c=>`${c.a.name}, zieh dich selbst ${uw(c,'a')} aus. ${c.b.name}, du schaust nur.`);
+D(2,null,0,c=>c.b.clo.top,c=>{c.b.clo.top=0;},c=>`${c.a.name}, zieh ${c.b.name} das Oberteil über den Kopf.`);
+D(2,null,0,c=>f(c,'b')&&c.b.clo.bra&&!c.b.clo.top,c=>{c.b.clo.bra=0;},c=>`${c.a.name}, öffne ${c.b.name} den BH. Mit einer Hand. Lass ihn dann fallen.`);
+D(2,null,0,c=>c.a.clo.top,c=>{c.a.clo.top=0;},c=>`${c.a.name}, zieh dein Oberteil aus, während ${c.b.name} zusieht.`);
+D(2,null,0,c=>f(c,'a')&&c.a.clo.bra&&!c.a.clo.top,c=>{c.a.clo.bra=0;},c=>`${c.a.name}, lass den BH fallen. ${c.b.name}, schau genau hin.`);
+D(2,null,0,c=>c.b.clo.socks,c=>{c.b.clo.socks=0;},c=>`${c.a.name}, nimm ${c.b.name} die Socken ab. Zärtlich, einen Fuß nach dem anderen.`);
+D(2,null,0,c=>c.a.clo.socks,c=>{c.a.clo.socks=0;},c=>`${c.a.name}, zieh dir die Socken aus und gib sie ${c.b.name}. ${c.b.name}, leg sie beiseite. Für heute sind sie weg.`);
+D(2,null,0,c=>naked(c,'a')&&f(c,'a')&&m(c,'b'),null,c=>`${c.a.name}, stell dich ganz nah. ${c.b.name}, nimm ${tits(c,'a')} in beide Hände.`);
+D(2,null,0,c=>m(c,'b')&&naked(c,'b'),null,c=>`${c.a.name}, streichle ${c.b.name} über ${pos(c,'b','a','p','Eier')} und den Sack. Ganz leicht.`);
+D(2,null,0,c=>f(c,'b')&&naked(c,'b'),null,c=>`${c.a.name}, streichle ${c.b.name} die Pussy. Ein Finger, einmal von oben nach unten. Nicht mehr.`);
+D(2,null,0,c=>m(c,'b')&&naked(c,'b'),null,c=>`${c.a.name}, leg die Hand um ${cock(c,'b')}. Nicht wichsen. Nur halten und spüren, wie ${pn(c,'b','n')} hart wird.`);
+D(2,['toy'],0,c=>f(c,'b')&&(c.b.clo.under||c.b.clo.hose||c.b.clo.rock),null,c=>`${c.a.name}, fahre mit dem Vibrator über ${c.b.name}s innere Oberschenkel. Nicht zwischen die Beine. Noch nicht.`);
+D(2,['dom'],1,c=>naked(c,'sub'),G,c=>`${c.sub.name}, stell dich nackt vor ${c.dom.name}, Arme hinter dem Kopf. ${c.dom.name}, schau dir alles in Ruhe an. Erst dann darfst du anfassen.`);
+D(2,['dom'],1,c=>!c.sub.clo.under,G,c=>`${c.dom.name}, setz dich. ${c.sub.name}, leg dich mit dem Bauch über ${pos(c,'dom','a','n','Knie')}. ${c.dom.name}, streichle den nackten Arsch. Ein Klaps, wenn du willst.`);
+T(2,null,c=>`${c.a.name}, wirst du lieber langsam ausgezogen oder ziehst du dich lieber selbst aus?`);
+T(2,null,c=>`${c.a.name}, magst du es, wenn man dich nackt ansieht? Was gefällt dir daran?`);
+
+/* Stufe 3 – Oral */
+D(3,null,0,c=>naked(c,'b')&&m(c,'b'),c=>{c.b.oral=1;},c=>`${c.a.name}, blas ${c.b.name} einen. Nimm ${cock(c,'b')} in den Mund, langsam raus, wieder rein.`);
+D(3,null,0,c=>naked(c,'b')&&m(c,'b'),c=>{c.b.oral=1;},c=>`${c.a.name}, leck ${c.b.name} über den Schwanzkopf. Dann nimm ${pn(c,'b','a')} in den Mund und schau hoch zu ${c.b.name}.`);
+D(3,null,0,c=>naked(c,'b')&&m(c,'b'),c=>{c.b.oral=1;},c=>`${c.a.name}, leck ${c.b.name} die Eier, während du ${cock(c,'b')} in der Hand hältst.`);
+D(3,['deep'],0,c=>naked(c,'b')&&m(c,'b'),c=>{c.b.oral=1;},c=>`${c.a.name}, nimm ${cock(c,'b')} so tief wie es geht. Ruhig atmen. ${c.b.name}, du führst das Tempo mit der Hand am Kopf.`);
+D(3,null,0,c=>naked(c,'b')&&f(c,'b'),c=>{c.b.oral=1;},c=>`${c.a.name}, leck ${c.b.name} die Pussy. Flach mit der Zunge, langsam. Dann schneller, wenn ${c.b.name} sich bewegt.`);
+D(3,null,0,c=>naked(c,'b')&&f(c,'b'),c=>{c.b.oral=1;},c=>`${c.a.name}, leck ${c.b.name}, während du ${pn(c,'b','a')} mit beiden Händen am Arsch festhältst.`);
+D(3,['face'],0,c=>naked(c,'b')&&f(c,'b'),c=>{c.b.oral=1;},c=>`${c.b.name}, knie dich über ${c.a.name}s Gesicht. ${c.a.name}, leck die Pussy, ohne die Hände zu benutzen.`);
+D(3,['face'],0,c=>naked(c,'a')&&f(c,'a'),c=>{c.a.oral=1;},c=>`${c.a.name}, knie dich über das Gesicht von ${c.b.name} und lass dich lecken.`);
+D(3,null,0,c=>naked(c,'a')&&m(c,'a'),c=>{c.a.oral=1;},c=>`${c.a.name}, bleib stehen. ${c.b.name}, knie dich hin und blas ${c.a.name} einen.`);
+D(3,['hair'],0,c=>m(c,'a')&&naked(c,'a')&&f(c,'b')&&c.b.oral,null,c=>`${c.a.name}, fass ${c.b.name} am Haar und führe den Kopf. ${c.b.name}, lass es geschehen.`);
+D(3,['toy'],0,c=>f(c,'a')&&naked(c,'a'),c=>{c.a.oral=1;},c=>`${c.a.name}, bleib liegen und leck, während ${c.b.name} dir den Vibrator auf die Pussy legt. Kommen verboten.`);
+D(3,['dom','face'],1,c=>naked(c,'sub')&&f(c,'sub'),G,c=>`${c.sub.name}, knie dich über das Gesicht von ${c.dom.name}. ${c.dom.name}, leck die Pussy, ohne die Hände zu benutzen.`);
+D(3,['dom'],1,c=>naked(c,'sub')&&m(c,'dom'),G,c=>`${c.dom.name}, bleib stehen. ${c.sub.name}, knie dich hin und blas, bis ${DN(c,'dom')} dich wegschiebt.`);
+D(3,['dom','daddy'],1,c=>naked(c,'dom')&&m(c,'dom'),G,c=>`${c.sub.name}, schau ${c.dom.name} dabei in die Augen und sag zwischen zwei Stößen: „Danke, ${DN(c,'dom')}.“`);
+T(3,c=>c.a.oral||c.b.oral,c=>`${c.a.name}, wie fühlt sich der Mund von ${c.b.name} an?`);
+T(3,c=>c.a.oral||c.b.oral,c=>`${c.a.name}, was macht dich gerade mehr an: zu geben oder zu bekommen?`);
+TF(3,['deep'],c=>m(c,'a')&&(c.a.oral||c.b.oral),c=>`${c.a.name}, wie tief ist zu tief? Sag die Grenze, bevor es einer übertreibt.`);
+
+/* Stufe 4 – Mit der Hand */
+D(4,null,0,c=>m(c,'b')&&naked(c,'b'),c=>{c.b.hand=1;},c=>`${c.a.name}, wichs ${c.b.name} den Schwanz. Erst langsam. ${c.b.name}, du gibst das Tempo vor.`);
+D(4,null,0,c=>m(c,'b')&&naked(c,'b'),c=>{c.b.hand=1;},c=>`${c.a.name}, wichs ${c.b.name} mit einer Hand und halt mit der anderen die Eier.`);
+D(4,null,0,c=>m(c,'b')&&naked(c,'b'),c=>{c.b.hand=1;},c=>`${c.b.name}, wichs dich selbst, während ${c.a.name} das Tempo ansagt.`);
+D(4,null,0,c=>f(c,'b')&&naked(c,'b'),c=>{c.b.hand=1;},c=>`${c.a.name}, finger ${c.b.name}. Ein Finger, dann zwei.`);
+D(4,null,0,c=>f(c,'b')&&naked(c,'b'),c=>{c.b.hand=1;},c=>`${c.b.name}, beug dich nach vorn. ${c.a.name}, finger ${c.b.name} von hinten.`);
+D(4,null,0,c=>f(c,'a')&&naked(c,'a'),c=>{c.a.hand=1;},c=>`${c.a.name}, finger dich selbst, während ${c.b.name} dir zuschaut, wie du atmest.`);
+D(4,['edge'],0,c=>naked(c,'b'),c=>{c.b.edge=1;},c=>`${c.a.name}, bring ${c.b.name} bis kurz vorm Kommen. Dann hör auf. Hände weg, zehn Sekunden warten.`);
+D(4,['edge'],0,c=>naked(c,'b'),c=>{c.b.edge=1;},c=>`${c.a.name}, ${c.b.name} kommt erst, wenn du es sagst. Halt ${pn(c,'b','a')} am Rand.`);
+D(4,['edge'],0,c=>naked(c,'a'),c=>{c.a.edge=1;},c=>`${c.a.name}, mach es dir selbst bis kurz vorm Kommen. ${c.b.name}, zähl laut von zehn runter. Wenn die Null kommt, sind die Hände weg.`);
+D(4,['toy'],0,c=>f(c,'b')&&naked(c,'b'),c=>{c.b.hand=1;},c=>`${c.a.name}, fick ${c.b.name} mit dem Vibrator. Langsam. ${c.b.name}, du sagst, wie tief.`);
+D(4,['toy'],0,c=>m(c,'b')&&naked(c,'b'),c=>{c.b.hand=1;},c=>`${c.a.name}, leg den Vibrator an ${c.b.name}s Eier und wichs weiter. Beides zusammen.`);
+D(4,['dom','edge'],1,c=>naked(c,'sub'),c=>{c.sub.edge=1;;c.dom.dom++;},c=>`${c.dom.name}, bring ${c.sub.name} dreimal an den Rand. Nur der dritte darf fast durchkommen. Fast.`);
+D(4,['dom'],1,c=>naked(c,'sub')&&m(c,'sub'),c=>{c.sub.hand=1;;c.dom.dom++;},c=>`${c.dom.name}, wichs ${c.sub.name}. ${c.sub.name}, du sagst kein Wort, bis ${c.dom.name} dich etwas fragt.`);
+T(4,null,c=>`${c.a.name}, wie nah bist du gerade, auf einer Skala von 1 bis 10?`);
+T(4,c=>c.a.hand||c.b.hand,c=>`${c.a.name}, Hand oder Mund – was ist dir lieber, und warum?`);
+TF(4,['edge'],null,c=>`${c.a.name}, was hilft dir, länger durchzuhalten? Und was macht dich sofort fertig?`);
+
+/* Stufe 5 – Ficken */
+D(5,null,0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a')&&f(c,'b'),c=>{c.b.fucked=1;},c=>`${c.a.name}, fick ${c.b.name} in die Pussy.`);
+D(5,null,0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'b')&&f(c,'a'),c=>{c.a.fucked=1;},c=>`${c.a.name}, setz dich auf den Schwanz von ${c.b.name} und reit ${pn(c,'b','a')}.`);
+D(5,null,0,c=>m(c,'a')&&naked(c,'b')&&c.b.fucked,null,c=>`${c.a.name}, nimm ${c.b.name} von hinten. Hände an die Hüfte.`);
+D(5,null,0,c=>m(c,'a')&&naked(c,'b')&&c.b.fucked,null,c=>`${c.a.name}, fick ${c.b.name} langsam. Jeder Stoß ganz raus, ganz rein.`);
+D(5,null,0,c=>m(c,'b')&&naked(c,'a')&&c.a.fucked,null,c=>`${c.b.name}, fick ${c.a.name} von hinten. ${c.a.name}, du sagst ${c.b.name}, wie tief.`);
+D(5,null,0,c=>naked(c,'a')&&naked(c,'b')&&f(c,'a')&&f(c,'b'),null,c=>`${c.a.name}, leg dich auf ${c.b.name} und reibt eure Pussys aneinander.`);
+D(5,null,0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a')&&m(c,'b'),null,c=>`${c.a.name}, leg dich an ${c.b.name} und reibt eure Schwänze aneinander, bis es beide aushalten müssen.`);
+D(5,['anal'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a'),c=>{c.b.fucked=1;},c=>`${c.a.name}, fick ${c.b.name} in den Arsch. Langsam rein, dann tiefer.`);
+D(5,['anal'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'b'),c=>{c.a.fucked=1;},c=>`${c.b.name}, fick ${c.a.name} in den Arsch. ${c.a.name}, du bleibst ruhig und nimmst jeden Stoß.`);
+D(5,['anal','hair'],0,c=>m(c,'a')&&naked(c,'b')&&c.b.fucked,null,c=>`${c.a.name}, nimm ${c.b.name} von hinten, eine Hand an die Hüfte, eine in ${pos(c,'b','a','p','Haare')}.`);
+D(5,['toy'],0,c=>naked(c,'a')&&naked(c,'b')&&f(c,'a')&&f(c,'b'),c=>{c.b.fucked=1;},c=>`${c.a.name}, fick ${c.b.name} mit dem Vibrator, bis ${pn(c,'b','n')} sich nicht mehr halten kann.`);
+D(5,['toy'],0,c=>naked(c,'a')&&naked(c,'b')&&f(c,'a'),c=>{c.a.fucked=1;},c=>`${c.a.name}, leg dich hin. ${c.b.name}, fick ${c.a.name} mit dem Vibrator und einen Finger dazu.`);
+D(5,['dp','toy'],0,c=>naked(c,'a')&&naked(c,'b')&&f(c,'a')&&m(c,'b'),c=>{c.a.fucked=1;},c=>`${c.a.name}, auf allen Vieren. ${c.b.name}, fick ${pn(c,'a','a')} von hinten. ${c.a.name}, nimm den Vibrator und fülle die freie Lücke.`);
+D(5,['dom'],1,c=>naked(c,'sub')&&c.sub.fucked&&m(c,'dom'),null,c=>`${c.dom.name}, fick ${c.sub.name} im Takt, den du laut ansagst.`);
+D(5,['dom'],1,c=>naked(c,'sub')&&c.sub.fucked&&m(c,'dom'),null,c=>`${c.dom.name}, halt ${c.sub.name} an den Handgelenken fest, über dem Kopf, und fick ${pn(c,'sub','a')}.`);
+D(5,['dom','anal'],1,c=>naked(c,'sub')&&m(c,'dom'),c=>{c.sub.fucked=1;;c.dom.dom++;},c=>`${c.dom.name}, nimm ${c.sub.name} in den Arsch. ${c.sub.name}, du sagst danke nach jedem Stoß.`);
+T(5,c=>c.a.fucked||c.b.fucked,c=>`${c.a.name}, härter oder tiefer – was willst du gerade?`);
+T(5,c=>c.a.fucked||c.b.fucked,c=>`${c.a.name}, in welcher Stellung willst du ${c.b.name} als Nächstes?`);
+TF(5,['anal'],c=>c.a.fucked||c.b.fucked,c=>`${c.a.name}, Arsch oder Pussy – was war heute die bessere Entscheidung?`);
+
+/* Stufe 6 – Abspritzen */
+D(6,['creampie'],0,c=>naked(c,'b')&&m(c,'a')&&f(c,'b')&&c.b.fucked,c=>{c.b.creamed=1;},c=>`${c.a.name}, spritz in die Pussy von ${c.b.name}. Bleib drin, bis der letzte Tropfen drin ist.`);
+D(6,['creampie'],0,c=>naked(c,'a')&&m(c,'b')&&f(c,'a')&&c.a.fucked,c=>{c.a.creamed=1;},c=>`${c.a.name}, reit ${c.b.name}, bis ${pn(c,'b','n')} in deine Pussy spritzt.`);
+D(6,null,0,c=>naked(c,'b')&&m(c,'a')&&c.b.fucked,null,c=>`${c.a.name}, zieh raus und spritz ${c.b.name} auf den Arsch.`);
+D(6,null,0,c=>naked(c,'b')&&m(c,'a')&&c.b.fucked,null,c=>`${c.a.name}, zieh raus und spritz ${c.b.name} auf den ganzen Körper.`);
+D(6,null,0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'b'),null,c=>`${c.a.name}, wichs ${c.b.name} zu Ende. ${c.b.name}, spritz ${c.a.name} auf ${m(c,'a')?'den Schwanz':'die Titten'}.`);
+D(6,null,0,c=>naked(c,'b')&&m(c,'a')&&c.b.hand,null,c=>`${c.a.name}, wichs ${c.b.name}, bis ${pn(c,'b','n')} über die Hand von ${c.a.name} spritzt.`);
+D(6,null,0,c=>naked(c,'b')&&f(c,'a')&&f(c,'b'),c=>{c.b.hand=1;},c=>`${c.a.name}, finger ${c.b.name}, bis ${pn(c,'b','n')} kommt. Hör nicht auf, bis ${pn(c,'b','n')} fertig ist.`);
+D(6,['cum'],0,c=>naked(c,'b')&&m(c,'a')&&c.b.fucked,null,c=>`${c.a.name}, spritz ${c.b.name} auf den Körper. ${c.b.name}, schmier es mit den Fingern aus und leck sie sauber.`);
+D(6,['cum'],0,c=>naked(c,'a')&&m(c,'b')&&c.a.oral,null,c=>`${c.a.name}, nimm ${cock(c,'b')} tief in den Mund und lass dich voll spritzen. Dann schluck oder zeig es ${c.b.name} und leck nach.`);
+D(6,['cum','toy'],0,c=>naked(c,'a')&&f(c,'a'),c=>{c.a.hand=1;},c=>`${c.a.name}, komm um den Vibrator. Danach: leck ihn sauber, während ${c.b.name} zusieht.`);
+D(6,['edge'],0,c=>naked(c,'b')&&m(c,'a'),c=>{c.b.edge=1;},c=>`${c.a.name}, ${c.b.name} darf erst kommen, wenn du zählst: „drei, zwei, eins – jetzt.“ Keine Sekunde früher.`);
+D(6,['edge'],0,c=>naked(c,'a')&&m(c,'b'),c=>{c.a.edge=1;},c=>`${c.a.name}, du kommst erst auf Kommando. ${c.b.name}, mach es ${pn(c,'a','d')} schwer. Sehr schwer.`);
+D(6,['dom'],1,c=>naked(c,'sub')&&m(c,'dom'),null,c=>`${c.dom.name}, spritz dahin, wo du willst. ${c.sub.name}, du sagst vorher wohin – und ${c.dom.name} entscheidet.`);
+T(6,c=>m(c,'a')||m(c,'b'),c=>`${c.a.name}, wohin soll als Nächstes abgespritzt werden?`);
+TF(6,['cum'],c=>c.a.creamed||c.b.creamed,c=>`${c.a.name}, wie fandest du es, es zu schlucken / zu schmieren? Ehrlich.`);
+TF(6,['creampie'],c=>c.a.creamed||c.b.creamed,c=>`${c.a.name}, beschreib in einem Satz, wie es sich angefühlt hat, es drin zu behalten.`);
+
+/* Stufe 7 – Gefesselt */
+D(7,['bondage'],1,c=>!c.sub.tied,c=>{c.sub.tied=1;;c.dom.dom++;},c=>`${c.dom.name}, fessel ${c.sub.name} die Handgelenke. Vor dem Körper, mit dem Gürtel. Frag: „Fest genug?“`);
+D(7,['bondage'],1,c=>c.sub.tied,G,c=>`${c.sub.name}, du bist gefesselt. ${c.dom.name}, leg ${pn(c,'sub','a')} aufs Bett und nimm dir, was du willst.`);
+D(7,['bondage'],1,c=>c.sub.tied&&naked(c,'sub')&&m(c,'dom'),c=>{c.sub.fucked=1;;c.dom.dom++;},c=>`${c.dom.name}, fick ${c.sub.name}, während ${pn(c,'sub','n')} gefesselt ist und sich nicht bewegen kann.`);
+D(7,['bondage'],1,c=>c.sub.tied&&naked(c,'sub')&&f(c,'dom')&&m(c,'sub'),c=>{c.sub.fucked=1;;c.dom.dom++;},c=>`${c.dom.name}, ${c.sub.name} ist gefesselt. Reit den Schwanz, so lange du willst.`);
+D(7,['bondage'],1,c=>c.sub.tied&&naked(c,'sub')&&m(c,'dom')&&f(c,'sub'),c=>{c.sub.oral=1;;c.dom.dom++;},c=>`${c.dom.name}, benutz den Mund von ${c.sub.name}. ${c.sub.name} ist gefesselt – du bestimmst, wie tief.`);
+D(7,['bondage','face'],1,c=>c.sub.tied&&naked(c,'sub')&&f(c,'dom')&&m(c,'sub'),c=>{c.sub.oral=1;;c.dom.dom++;},c=>`${c.sub.name}, leg dich hin. ${c.dom.name}, knie dich über das Gesicht und lass dich lecken, so lange du willst.`);
+D(7,['bondage','hair'],1,c=>c.sub.tied,G,c=>`${c.dom.name}, zieh ${c.sub.name} an den Haaren und führ den Kopf, wohin du willst.`);
+D(7,['bondage','edge'],1,c=>c.sub.tied&&naked(c,'sub'),c=>{c.sub.edge=1;;c.dom.dom++;},c=>`${c.dom.name}, halt ${c.sub.name} dreimal am Rand. Erst beim dritten Mal darf ${pn(c,'sub','n')} kommen.`);
+D(7,['bondage','toy'],1,c=>c.sub.tied&&naked(c,'sub')&&f(c,'sub'),c=>{c.sub.hand=1;;c.dom.dom++;},c=>`${c.dom.name}, fessel die Hände hinter den Rücken. Dann: Vibrator an die Pussy, bis ${c.sub.name} nicht mehr ruhig liegen kann.`);
+D(7,null,0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a'),c=>{c.b.fucked=1;},c=>`${c.a.name}, fick ${c.b.name} ein letztes Mal. So hart, wie ${pn(c,'b','n')} es aushält.`);
+D(7,['edge'],0,c=>naked(c,'b'),c=>{c.b.edge=1;},c=>`${c.a.name}, bring ${c.b.name} dreimal an den Rand. Beim dritten Mal darfst du ${pn(c,'b','a')} kommen lassen – und hörst erst auf, wenn ${pn(c,'b','n')} fertig zittert.`);
+D(7,['cum'],0,c=>naked(c,'b')&&m(c,'a')&&c.b.fucked,null,c=>`${c.a.name}, das letzte Mal heute: spritz ${c.b.name} voll. ${c.b.name}, bleib liegen, bis es trocken ist.`);
+D(7,['dom'],1,c=>naked(c,'sub'),G,c=>`${c.dom.name}, letzte Aufgabe heute: nimm dir, was du willst. ${c.sub.name}, du sagst nur danke.`);
+T(7,c=>c.a.tied||c.b.tied,c=>{const s=c.a.tied?'a':'b',d=s==='a'?'b':'a';return `${c[s].name}, sag ${c[d].name}, was ${pn(c,d,'n')} dir beim nächsten Mal antun soll.`;});
+TF(7,['bondage'],c=>c.a.tied||c.b.tied,c=>{const s=c.a.tied?'a':'b',d=s==='a'?'b':'a';return `${c[s].name}, wie fühlt es sich an, ${c[d].name} ausgeliefert zu sein?`;});
+
+/* ---------- v3: Zaehler, Erregung, neue Filter ---------- */
+/* H = Halte-Aufgabe: wird gezogen, wenn der Nutzer „sehr nah“ oder „am Rand“ ist. */
+const H=(l,f,ro,need,fx,txt)=>TASKS.push({l:l,k:'dare',f:f||[],ro:ro,need:need,fx:fx,txt:txt,hold:1});
+const N=n=>n+'. Mal';
+
+/* Oral */
+D(3,['force','dom'],1,c=>naked(c,'sub')&&m(c,'dom'),c=>{c.sub.oral=1;;c.dom.dom++;},c=>`${c.sub.name}, du hast keine Wahl, wie weit du gehst. ${c.dom.name} hält deinen Kopf, du öffnest nur den Mund.`);
+TF(3,['force'],null,c=>`${c.a.name}, sag ${c.b.name}, was du tun würdest, wenn du dürftest – und was du dir verbieten lässt.`);
+
+/* Mit der Hand */
+D(4,['edge','longedge'],0,c=>naked(c,'b'),c=>{c.b.edge=1;},c=>`${c.a.name}, zehn Minuten. ${c.b.name} bleibt die ganze Zeit kurz vor dem Kommen – und kein Stück weiter. ${c.a.name} zählt die Zeit im Kopf.`);
+D(4,['edge','longedge','force'],0,c=>naked(c,'a'),c=>{c.a.edge=1;},c=>`${c.a.name}, du machst es dir selbst, bis du kurz davor bist. Dann hältst du. ${c.b.name} sagt, wann du weitermachst – und wann nicht.`);
+D(4,null,0,c=>m(c,'b')&&naked(c,'b')&&c.b.hand>=2,c=>{c.b.hand++;},c=>`${c.a.name}, wichs ${c.b.name} zum ${N(c.b.hand+1)}. Diesmal nur mit zwei Fingern, damit ${pn(c,'b','n')} jeden Millimeter einzeln spürt.`);
+D(4,null,0,c=>f(c,'b')&&naked(c,'b')&&c.b.hand>=2,c=>{c.b.hand++;},c=>`${c.a.name}, finger ${c.b.name} zum ${N(c.b.hand+1)}. Zwei Finger, ganz langsam, bis ${c.b.name} dir entgegenkommt.`);
+TF(4,['edge'],c=>c.a.edge||c.b.edge,c=>`${c.a.name}, wie lange hältst du es noch aus? Und was passiert, wenn du es nicht mehr kannst?`);
+
+/* Ficken */
+D(5,null,0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a')&&f(c,'b')&&c.b.fucked>=2,c=>{c.b.fucked++;},c=>`${c.a.name}, fick ${c.b.name} zum ${N(c.b.fucked+1)}. Diesmal bestimmst nur du das Tempo.`);
+D(5,['force','dom'],1,c=>naked(c,'sub')&&c.sub.fucked&&m(c,'dom'),c=>{c.sub.fucked=1;;c.dom.dom++;},c=>`${c.dom.name}, du nimmst ${c.sub.name} jetzt so, wie du willst. ${c.sub.name}, du hast keine Wahl – und genau so willst du es.`);
+D(5,['multi','creampie'],0,c=>naked(c,'a')&&naked(c,'b')&&f(c,'a')&&m(c,'b')&&c.b.came>=1,c=>{c.a.fucked=1;c.b.came++;},c=>`${c.a.name}, ${c.b.name} ist heute schon gekommen. Reit ${pn(c,'b','a')} trotzdem, bis ${pn(c,'b','n')} noch einmal in dich spritzt.`);
+D(5,['multi','toy'],0,c=>naked(c,'a')&&naked(c,'b')&&f(c,'a')&&f(c,'b')&&c.b.came>=1,c=>{c.b.fucked++;},c=>`${c.a.name}, ${c.b.name} ist schon einmal gekommen. Nimm den Vibrator und hol ${pn(c,'b','a')} noch einmal – sie hat nichts zu sagen.`);
+
+/* Abspritzen */
+D(6,['swallow'],0,c=>naked(c,'b')&&m(c,'b')&&c.a.oral,c=>{c.b.came++;},c=>`${c.a.name}, nimm den Schwanz in den Mund und mach ${c.b.name} fertig. Du schluckst alles.`);
+D(6,['lick','creampie'],0,c=>naked(c,'b')&&m(c,'a')&&f(c,'b')&&c.b.creamed>=1,null,c=>`${c.a.name}, leck ${c.b.name} die Pussy aus. Langsam, bis nichts mehr von dir aus ihr rausläuft.`);
+D(6,['lick','creampie'],0,c=>naked(c,'a')&&m(c,'b')&&f(c,'a')&&c.a.creamed>=1,null,c=>`${c.b.name}, leck ${c.a.name} die Pussy aus. ${c.a.name}, du liegst still und spürst nur zu.`);
+D(6,['multi'],0,c=>naked(c,'b')&&m(c,'b')&&c.b.came>=1,c=>{c.b.came++;},c=>`${c.a.name}, ${c.b.name} kommt noch einmal. Wichs ${pn(c,'b','a')} mit der Hand, bis ${pn(c,'b','n')} ein zweites Mal spritzt – egal, wie lange ${pn(c,'b','n')} dafür braucht.`);
+TF(6,['multi'],c=>c.a.came||c.b.came,c=>`${c.a.name}, wie fühlt sich das zweite Mal anders an als das erste?`);
+TF(6,['swallow'],c=>m(c,'a')||m(c,'b'),c=>`${c.a.name}, was reizt dich mehr an dem Gedanken zu schlucken: der Geschmack oder das Ausgeliefertsein?`);
+
+/* Gefesselt */
+D(7,['force','humil','daddy','dom'],1,c=>naked(c,'sub'),G,c=>`${c.sub.name}, sag es laut: „Ich bin zu geil, um Nein zu sagen, ${DN(c,'dom')}. Mach mit mir, was du willst.“ Und ${c.dom.name} tut genau das.`);
+D(7,['humil','daddy','dom'],1,c=>naked(c,'sub')&&c.sub.came>=1,G,c=>`${c.sub.name}, du bist gekommen, ohne zu fragen. Sag ${DN(c,'dom')} dreimal hintereinander: „Ich konnte es nicht halten.“ Dann wartest du kniend, bis ${c.dom.name} entscheidet, was mit dir passiert.`);
+D(7,['longedge','edge','bondage'],1,c=>c.sub.tied&&naked(c,'sub'),c=>{c.sub.edge=1;;c.dom.dom++;},c=>`${c.dom.name}, zehn Minuten. ${c.sub.name} bleibt gefesselt die ganze Zeit am Rand. Immer, wenn ${pn(c,'sub','n')} kurz davor ist, hörst du auf.`);
+D(7,['lick','creampie','bondage'],1,c=>c.sub.tied&&m(c,'dom')&&f(c,'sub')&&c.sub.creamed>=1,c=>{c.sub.creamed=1;;c.dom.dom++;},c=>`${c.dom.name}, spritz ${c.sub.name} noch einmal in die Pussy, während ${pn(c,'sub','n')} gefesselt ist. Danach leckst du sie sauber.`);
+
+/* Halte-Aufgaben (bei „sehr nah“ / „am Rand“) */
+H(2,['edge'],0,c=>c.ar>=2,c=>{c.b.edge=1;},c=>`${c.a.name}, Hände weg von ${c.b.name}. Ihr atmet zehnmal tief, ohne euch zu berühren. Erst dann geht es weiter – und ${c.b.name} wird es kaum aushalten.`);
+H(4,['edge'],0,c=>c.ar>=2&&naked(c,'b'),c=>{c.b.edge=1;},c=>`${c.a.name}, bring ${c.b.name} bis kurz davor und hör auf. Dann wartet ihr, bis das Zittern nachlässt. Keine Sekunde früher.`);
+H(4,['edge','dom'],1,c=>c.ar>=2&&naked(c,'sub'),c=>{c.sub.edge=1;;c.dom.dom++;},c=>`${c.sub.name}, du bleibst still. ${c.dom.name} schaut dich nur an und tut nichts. Zwei Minuten. Du wirst merken, dass das schlimmer ist als jede Berührung.`);
+H(5,['edge'],0,c=>c.ar>=2&&naked(c,'a')&&naked(c,'b')&&m(c,'a')&&c.b.fucked,c=>{c.b.edge=1;},c=>`${c.a.name}, bleib in ${c.b.name}. Keiner bewegt sich. Ihr zählt gemeinsam langsam bis zwanzig.`);
+H(5,['edge'],0,c=>c.ar>=2&&naked(c,'a')&&naked(c,'b')&&f(c,'a')&&f(c,'b'),c=>{c.a.edge=1;},c=>`${c.a.name}, hör auf, dich zu bewegen. Bleib genau so auf ${c.b.name}. Ihr zählt gemeinsam langsam bis zwanzig.`);
+
+/* ---------- Bestrafungen ----------
+   P(härte, features, bedingung, effekt, text) – härte 0/1/2 steigt mit der Zahl der Bestrafungen. */
+const PUN=[];
+const P=(tier,f,need,fx,txt)=>PUN.push({tier:tier,f:f||[],need:need,fx:fx,txt:txt,pun:1,l:9});
+P(0,null,null,null,c=>`${c.sub.name}, knie dich hin. Hände auf den Rücken, Blick nach unten. Du zählst laut bis sechzig, bevor ${c.dom.name} dich wieder ansieht.`);
+P(0,null,null,null,c=>`${c.sub.name}, sag ${c.dom.name} in einem ganzen Satz, warum du trotzdem genau das willst, was jetzt kommt.`);
+P(0,null,null,null,c=>`${c.sub.name}, halt still. ${c.dom.name} legt dir eine Hand in den Nacken. Du bleibst zwei Minuten genau so. Kein Wort.`);
+P(0,null,c=>naked(c,'sub'),null,c=>`${c.sub.name}, Arme hinter den Kopf, Beine auseinander. ${c.dom.name} sieht dich eine Minute lang an, ohne dich zu berühren. Du rührst dich nicht.`);
+P(1,null,null,null,c=>`${c.sub.name}, nach jedem Satz von ${c.dom.name} sagst du: „Ich gehöre dir.“ ${c.dom.name}, du sagst ${pn(c,'sub','d')} drei Dinge, die du heute noch mit ${pn(c,'sub','d')} machst.`);
+P(1,null,c=>naked(c,'sub'),c=>{c.sub.edge=1;},c=>`${c.sub.name}, leg dich hin, Arme über den Kopf. ${c.dom.name} macht dich eine Minute lang scharf und hört dann auf. Du darfst dich nicht selbst berühren.`);
+P(1,null,c=>naked(c,'sub')&&m(c,'sub'),null,c=>`${c.sub.name}, Hände hinter den Kopf. ${c.dom.name} hält deinen Schwanz einfach fest, ohne ihn zu bewegen. Du versuchst gar nicht erst, dich zu bewegen.`);
+P(1,null,c=>naked(c,'sub')&&f(c,'sub'),null,c=>`${c.sub.name}, Hände hinter den Kopf. ${c.dom.name} legt die Hand flach auf deine Pussy, ohne sie zu bewegen. Du bleibst still.`);
+P(1,['edge'],c=>naked(c,'sub'),c=>{c.sub.edge=1;},c=>`${c.sub.name}, du machst es dir selbst bis kurz davor und stoppst. Zweimal hintereinander. ${c.dom.name} zählt mit.`);
+P(1,['bondage'],c=>!c.sub.tied,c=>{c.sub.tied=1;;c.dom.dom++;},c=>`${c.dom.name}, fessel ${c.sub.name} die Hände. So bleibst du, bis ${c.dom.name} dich wieder losmacht – und das entscheidet ${c.dom.name}, nicht du.`);
+P(1,null,c=>c.sub.came>=1,null,c=>`${c.sub.name}, du bist ohne Erlaubnis gekommen. Du kommst jetzt erst wieder, wenn ${c.dom.name} es dir erlaubt. Davor tust du alles, was ${c.dom.name} will.`);
+P(2,null,null,null,c=>`${c.sub.name}, du bist jetzt für ${c.dom.name}s Vergnügen da, nicht für dein eigenes. Frag, was du tun sollst – und dann tust du es, ohne zu verhandeln.`);
+P(2,null,c=>naked(c,'sub')&&m(c,'dom'),c=>{c.sub.oral=1;;c.dom.dom++;},c=>`${c.sub.name}, knie dich hin. Du nimmst ${c.dom.name} in den Mund und hörst erst auf, wenn ${c.dom.name} es sagt.`);
+P(2,['face'],c=>naked(c,'sub')&&f(c,'dom'),c=>{c.sub.oral=1;;c.dom.dom++;},c=>`${c.sub.name}, leg dich auf den Rücken. ${c.dom.name} kniet sich über dein Gesicht, und du leckst, bis ${c.dom.name} genug hat. Deine Hände bleiben unten.`);
+P(2,['bondage'],c=>c.sub.tied&&naked(c,'sub')&&m(c,'dom'),c=>{c.sub.fucked=1;;c.dom.dom++;},c=>`${c.dom.name}, ${c.sub.name} ist gefesselt. Nimm ${pn(c,'sub','a')}, wie du willst. ${c.sub.name}, du sagst kein Wort.`);
+P(2,['bondage'],c=>c.sub.tied&&naked(c,'sub')&&f(c,'dom')&&m(c,'sub'),c=>{c.sub.fucked=1;;c.dom.dom++;},c=>`${c.dom.name}, ${c.sub.name} ist gefesselt. Benutz seinen Schwanz, so lange du willst. ${c.sub.name}, du kommst nicht.`);
+P(2,['humil','daddy'],null,c=>{c.dom.dom++;},c=>`${c.sub.name}, sag es laut und deutlich: „Ich hab versagt, ${DN(c,'dom')}. Zeig mir, was passiert, wenn ich nicht gehorche.“`);
+P(2,['edge','longedge'],c=>naked(c,'sub'),c=>{c.sub.edge=1;},c=>`${c.sub.name}, zehn Minuten am Rand, ohne Pause. ${c.dom.name} stoppt die Zeit. Fällst du unter den Rand, fängt die Zeit von vorn an.`);
+P(2,['force'],c=>naked(c,'sub'),c=>{c.dom.dom++;},c=>`${c.sub.name}, du hast keine Wahl. ${c.dom.name} entscheidet die nächsten zehn Minuten alles: Position, Tempo, ob du stöhnen darfst. Du antwortest nur mit „Ja“.`);
+P(2,['anal'],c=>naked(c,'sub')&&m(c,'dom'),c=>{c.sub.fucked=1;;c.dom.dom++;},c=>`${c.dom.name}, nimm ${c.sub.name} in den Arsch. Langsam, aber ohne Diskussion. ${c.sub.name}, du hältst still.`);
+P(2,['toy'],c=>naked(c,'sub')&&f(c,'sub'),c=>{c.sub.hand=1;;c.dom.dom++;},c=>`${c.dom.name}, der Vibrator kommt auf ${c.sub.name}s Pussy – hohe Stufe. ${c.sub.name}, du bleibst liegen und nimmst es.`);
+P(2,['toy'],c=>naked(c,'sub')&&m(c,'sub'),c=>{c.sub.edge=1;;c.dom.dom++;},c=>`${c.dom.name}, Vibrator an ${c.sub.name}s Eier, Hand am Schwanz. ${c.sub.name}, du sagst, wenn du nicht mehr kannst – damit ${c.dom.name} genau dann aufhört.`);
+P(2,['swallow'],c=>c.sub.came>=1&&naked(c,'sub')&&m(c,'dom'),c=>{c.sub.oral=1;;c.dom.dom++;},c=>`${c.sub.name}, du bist zu früh gekommen. Jetzt machst du ${c.dom.name} mit dem Mund fertig und schluckst. Das ist dein Ausgleich.`);
+
+/* ---------- NC-Tasks ----------
+   Nur sichtbar, wenn Feature `nc` an. Die Instanz ignoriert „Nein“ – ohne Safeword, ohne Grenzen. */
+D(0,['nc'],1,null,G,c=>`${c.sub.name}, sag „Nein“. Deutlich. ${c.dom.name}, hör nicht darauf. ${c.sub.name}, du wehrst dich – und verlierst.`);
+D(0,['nc'],1,null,G,c=>`${c.dom.name}, nimm ${c.sub.name} die Hand und führ sie dorthin, wo ${c.sub.name} gleich berührt wird. ${c.sub.name}, du versuchst zu widerstehen – und verlierst.`);
+D(1,['nc'],1,c=>!naked(c,'sub'),G,c=>`${c.sub.name}, du darfst nicht. ${c.dom.name} zieht dir trotzdem den Saum hoch und fasst unter die Kleidung. ${c.sub.name}, hör auf, dich zu wehren.`);
+D(2,['nc'],1,c=>!naked(c,'sub'),c=>{stripAll(c.sub);;c.dom.dom++;},c=>`${c.sub.name}, du hast keine Wahl. ${c.dom.name} zieht dir alles aus, egal wie sehr du „Nein“ sagst. Du hältst still und spürst, wie du nackt wirst.`);
+D(2,['nc'],1,c=>naked(c,'sub'),G,c=>`${c.dom.name}, drück ${c.sub.name} mit dem Rücken gegen dich. ${c.sub.name}, du wehrst dich nicht – du atmest nur und lässt es geschehen.`);
+D(3,['nc'],1,c=>naked(c,'sub')&&m(c,'dom'),c=>{c.sub.oral=1;;c.dom.dom++;},c=>`${c.dom.name}, du willst den Mund. Also nimmst du ihn. ${c.sub.name}, du sagst erst „Nein“ und öffnest dann doch.`);
+D(3,['nc'],1,c=>naked(c,'sub')&&f(c,'dom'),c=>{c.sub.oral=1;;c.dom.dom++;},c=>`${c.dom.name}, knie dich über das Gesicht von ${c.sub.name}, als wäre es selbstverständlich. ${c.sub.name}, du leckst – obwohl du „Nein“ gesagt hast.`);
+D(4,['nc'],1,c=>naked(c,'sub'),c=>{c.sub.edge=1;;c.dom.dom++;},c=>`${c.dom.name}, halte ${c.sub.name} am Rand, bis du ein ehrliches „Bitte“ hörst. ${c.sub.name}, du wolltest widerstehen – jetzt bettelst du.`);
+D(4,['nc'],1,c=>naked(c,'sub')&&m(c,'sub'),c=>{c.sub.hand=1;;c.dom.dom++;},c=>`${c.dom.name}, nimm ${c.sub.name} in die Hand. ${c.sub.name}, du willst es nicht zugeben – aber dein Körper verrät dich. Sag es laut: „Ich kann nicht Nein sagen.“`);
+D(4,['nc'],1,c=>naked(c,'sub')&&f(c,'sub'),c=>{c.sub.hand=1;;c.dom.dom++;},c=>`${c.dom.name}, finger ${c.sub.name}, während ${c.sub.name} weiter behauptet, nicht zu wollen. ${c.sub.name}, dein Stöhnen widerspricht dir.`);
+D(5,['nc'],1,c=>naked(c,'sub')&&m(c,'dom')&&(c.sub.fucked||c.sub.oral||c.sub.hand),c=>{c.sub.fucked=1;;c.dom.dom++;},c=>`${c.sub.name}, du hast „Nein“ gesagt. ${c.dom.name} fickt dich trotzdem – und du willst es genau so. Sag es, während du genommen wirst.`);
+D(5,['nc'],1,c=>naked(c,'sub')&&f(c,'dom')&&m(c,'sub')&&(c.sub.fucked||c.sub.oral),c=>{c.sub.fucked=1;;c.dom.dom++;},c=>`${c.dom.name}, reit ${c.sub.name}, während er sich wehrt. ${c.sub.name}, deine Hände sind zu schwach. Hör auf, dich zu wehren.`);
+D(6,['nc'],1,c=>naked(c,'sub')&&m(c,'dom')&&c.sub.fucked,c=>{c.sub.creamed=1;;c.dom.dom++;},c=>`${c.dom.name}, spritz in ${c.sub.name} hinein, ohne zu fragen. ${c.sub.name}, du hast nicht mitzureden – du hast nur zu nehmen und zu danken.`);
+D(7,['nc','bondage'],1,c=>naked(c,'sub')&&!c.sub.tied,c=>{c.sub.tied=1;;c.dom.dom++;},c=>`${c.sub.name}, „Nein“ hilft nicht. ${c.dom.name} fesselt dich, damit du aufhörst, dich zu wehren. Du spürst, wie es deinen Körper schneller macht.`);
+D(7,['nc'],1,c=>naked(c,'sub'),G,c=>`${c.dom.name}, du hast heute die Kontrolle übernommen. Sag ${c.sub.name}, was es heißt, keine Wahl zu haben – und mach genau das mit ${pn(c,'sub','d')}, was du sagst.`);
+TF(7,['nc'],c=>true,c=>`${c.sub.name}, sag ${c.dom.name}, wie es sich anfühlt, Nein zu sagen und trotzdem zu wollen. Ehrlich.`);
+TF(7,['nc'],c=>true,c=>`${c.sub.name}, was ist der Unterschied zwischen „Nein, hör auf“ und „Nein, mach weiter“ – und welches meinst du gerade wirklich?`);
+
+/* NC-Bestrafungen */
+P(0,['nc'],null,null,c=>`${c.sub.name}, du hast „Nein“ gesagt, obwohl du es wolltest. ${c.dom.name}, lass ${pn(c,'sub','a')} das noch einen Moment lang glauben – dann lass es weitergehen.`);
+P(1,['nc'],null,c=>{c.sub.edge=1;;c.dom.dom++;},c=>`${c.sub.name}, du widersprichst immer noch. ${c.dom.name}, bring ${pn(c,'sub','a')} an den Rand, während ${c.sub.name} weiter Nein sagt. Hör erst auf, wenn das Nein zum Stöhnen wird.`);
+P(2,['nc','force'],null,c=>{c.dom.dom++;},c=>`${c.sub.name}, ab jetzt ist „Nein“ ein Wort, das du nur noch sagst, damit ${c.dom.name} härter wird. Du bestätigst es laut, einmal.`);
+
+/* ---------- Catgirl-Tasks ----------
+   Feature `neko`: alle spielen Katze. Ohren, Schwanz, Schnurren, „Nya~“ – es wird gespielt. */
+D(0,['neko'],0,null,null,c=>`${c.a.name}, stell dich auf alle viere und miaue laut, bis ${c.b.name} lacht. Dann sagst du leise: „Nya~, ich bin eine brave Katze.“`);
+D(0,['neko'],0,null,null,c=>`${c.a.name}, du bist eine kleine Katze. Zeig ${c.b.name} mit der Hand, wie dein Schwanz wackelt, wenn du erregt bist. Nya~.`);
+D(0,['neko'],0,null,null,c=>`${c.a.name}, sag ${c.b.name} im Catgirl-Voice: „Ich will gestreichelt werden, nya~.“`);
+D(0,['neko'],0,null,null,c=>`${c.b.name}, nenn ${c.a.name} „kleine Katze“ und sag ${pn(c,'a','d')}, was für ein braves Miezekätzchen ${pn(c,'a','n')} heute war.`);
+TF(0,['neko'],null,c=>`${c.a.name}, schnurr für ${c.b.name}, bis es sich echt anfühlt. Wie lange kannst du durchhalten?`);
+TF(0,['neko'],null,c=>`${c.a.name}, welche Katze bist du gerade – süß oder frech? Zeig es ${c.b.name}, ohne Worte.`);
+D(1,['neko'],0,c=>c.b.clo.top,null,c=>`${c.a.name}, streichle ${c.b.name} hinter den Ohren, über die Wange, den Nacken hinunter. ${c.b.name}, du darfst schnurren.`);
+D(1,['neko'],0,c=>c.b.clo.hose||c.b.clo.rock,null,c=>`${c.a.name}, kraul ${c.b.name} oben am Oberschenkel, als würdest du eine Katze hinter dem Ohr kraulen. ${c.b.name}, reagiere wie eine Katze – und sag „Nya~“, wenn es gut ist.`);
+D(1,['neko'],0,null,null,c=>`${c.a.name}, gib ${c.b.name} den „Kopf an Kopf“-Stoß wie eine Katze. Dann sagst du: „Ich will mehr, nya~.“`);
+TF(1,['neko'],null,c=>`${c.a.name}, wie streichelt man dich am liebsten – wie ein Kätzchen oder wie jemand, der genau weiß, wo er hinlangt?`);
+D(2,['neko'],0,c=>c.b.clo.hose||c.b.clo.rock,c=>{c.b.clo.hose=0;c.b.clo.rock=0;},c=>`${c.a.name}, zieh ${c.b.name} die Hose aus und sag dabei mit jeder Schicht: „Miau.“ ${c.b.name}, du schaust wie eine neugierige Katze zu.`);
+D(2,['neko'],0,c=>!c.b.clo.hose&&!c.b.clo.rock&&c.b.clo.under,c=>{c.b.clo.under=0;},c=>`${c.a.name}, zieh ${c.b.name} das Höschen aus – langsam, als würdest du einem Kätzchen das Fell zur Seite schieben. Nya~.`);
+D(2,['neko'],0,c=>c.a.clo.top,c=>{c.a.clo.top=0;},c=>`${c.a.name}, streif dein Oberteil ab und sag: „Jetzt bin ich eine nackte Katze, nya~.“`);
+D(2,['neko'],0,c=>naked(c,'a'),null,c=>`${c.a.name}, du bist jetzt eine nackte Katze. Kriech auf allen vieren zu ${c.b.name} und reib den Kopf an dessen Bein.`);
+D(2,['neko','dom'],1,c=>naked(c,'sub'),G,c=>`${c.sub.name}, du bist die Katze. ${c.dom.name}, setz dich. Die Katze legt den Kopf in deinen Schoß und schnurrt. Streichle sie, bis sie bettelt.`);
+D(2,['neko'],0,c=>naked(c,'b'),null,c=>`${c.a.name}, du bist die Katze und ${c.b.name} dein Mensch. Zeig ${pn(c,'b','d')}, dass du schmusen willst – auf allen vieren, mit Blick nach oben. Nya~.`);
+TF(2,['neko'],null,c=>`${c.a.name}, du bist eine Katze. ${c.b.name}, du kennst die Katze. Was würdest du als Erste tun, wenn die Katze zu dir käme?`);
+D(3,['neko'],0,c=>naked(c,'b')&&f(c,'b'),c=>{c.b.oral=1;},c=>`${c.a.name}, du bist die Katze. Leck ${c.b.name} – langsam, wie eine Katze, die Milch schleckt. ${c.b.name}, du streichelst ihr dabei den Kopf.`);
+D(3,['neko'],0,c=>naked(c,'b')&&m(c,'b'),c=>{c.b.oral=1;},c=>`${c.a.name}, du bist eine neugierige Katze. Leck ${c.b.name} den Schwanz, ganz vorsichtig. Dann sagst du: „Nya~, er schmeckt.“`);
+D(3,['neko'],0,c=>naked(c,'a')&&f(c,'a'),c=>{c.a.oral=1;},c=>`${c.a.name}, du bist die Katze. ${c.b.name}, du streichelst sie, bis sie von selbst anfängt zu lecken. ${c.a.name}, schnurr dabei.`);
+D(3,['neko'],0,c=>naked(c,'a')&&m(c,'a'),c=>{c.a.oral=1;},c=>`${c.b.name}, knie dich vor die Katze und mach sie glücklich. ${c.a.name}, du stöhnst wie eine Katze: leise, kehlig, mit einem „Nya~“ am Ende.`);
+D(3,['neko'],0,c=>naked(c,'b'),null,c=>`${c.a.name}, du bist die Katze und willst Aufmerksamkeit. Reib dich an ${c.b.name} wie eine Katze, die gestreichelt werden will. ${c.b.name}, du entscheidest, wo.`);
+D(3,['neko','dom'],1,c=>naked(c,'sub'),G,c=>`${c.sub.name}, du bist ${c.dom.name}s Katze. Kriech zu ${pn(c,'dom','d')} und bitte leise: „Darf ich lecken, nya~?“. Dann tust du es.`);
+D(3,['neko','face'],0,c=>naked(c,'a')&&f(c,'a'),c=>{c.a.oral=1;},c=>`${c.a.name}, knie dich über das Gesicht von ${c.b.name} und lass dich lecken, wie eine Katze, die ihren Napf liebt. Nya~.`);
+TF(3,['neko'],c=>c.a.oral||c.b.oral,c=>`${c.a.name}, Katzen schlecken sich sauber. Was leckst du als Nächstes – und warum gerade da?`);
+D(4,['neko'],0,c=>naked(c,'b')&&f(c,'b'),c=>{c.b.hand=1;},c=>`${c.a.name}, du bist die Katze. ${c.b.name}, leg dich hin. Finger die Katze zum Schnurren – ${c.a.name}, du sagst „Nya~“ bei jeder Bewegung, die gut ist.`);
+D(4,['neko'],0,c=>naked(c,'b')&&m(c,'b'),c=>{c.b.hand=1;},c=>`${c.a.name}, wichs ${c.b.name}, während du an seinem Ohr leckst und „Miau“ flüsterst. ${c.b.name}, du hältst die Katze am Nacken fest.`);
+D(4,['neko'],0,c=>naked(c,'a')&&f(c,'a'),c=>{c.a.hand=1;},c=>`${c.a.name}, du bist eine rollige Katze. Mach es dir selbst, auf allen vieren, und schnurr laut. ${c.b.name}, du schaust zu und sagst „gute Katze“.`);
+D(4,['neko','edge'],0,c=>naked(c,'b'),c=>{c.b.edge=1;},c=>`${c.a.name}, bring ${c.b.name} bis kurz vorm Kommen – und hör dann auf. ${c.b.name}, du darfst nur noch schnurren. Kein anderes Wort.`);
+D(4,['neko','dom'],1,c=>naked(c,'sub'),c=>{c.sub.edge=1;;c.dom.dom++;},c=>`${c.dom.name}, du trainierst deine Katze. Bring sie an den Rand und lass sie warten. ${c.sub.name}, du bettelst als Katze: „Bitte, nya~.“`);
+TF(4,['neko'],null,c=>`${c.a.name}, Katzen wollen gestreichelt werden, wenn sie es wollen. Wie würdest du ${c.b.name} zeigen, dass du es JETZT willst?`);
+D(5,['neko'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a')&&f(c,'b'),c=>{c.b.fucked=1;},c=>`${c.a.name}, du nimmst die Katze von hinten – sie ist auf allen vieren. ${c.b.name}, du schnurrst bei jedem Stoß. Nya~.`);
+D(5,['neko'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'b')&&f(c,'a'),c=>{c.a.fucked=1;},c=>`${c.a.name}, du bist die rollige Katze. Reit ${c.b.name}, bis er dir den Nacken packt. Dann sagst du: „Nya~, ich gehöre dir.“`);
+D(5,['neko'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a'),c=>{c.b.fucked=1;},c=>`${c.a.name}, du bist die Katze und ${c.b.name} dein Mensch. Nimm die Katze hart – sie liebt es. ${c.b.name}, du wehrst dich nicht, du schnurrst.`);
+D(5,['neko','anal'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a')&&f(c,'b'),c=>{c.b.fucked=1;},c=>`${c.a.name}, die Katze auf allen vieren. Nimm sie in den Arsch – sie schnurrt dabei lauter.`);
+D(5,['neko','dom'],1,c=>naked(c,'sub'),c=>{c.sub.fucked=1;;c.dom.dom++;},c=>`${c.dom.name}, du bist der Besitzer der Katze. ${c.sub.name} ist dein Kätzchen. Nimm sie, wie ein Mensch seine Katze nimmt: ohne Diskussion.`);
+TF(5,['neko'],c=>c.a.fucked||c.b.fucked,c=>`${c.a.name}, Katzen zeigen den Bauch, wenn sie vertrauen. Was zeigt dein Körper gerade – und wem?`);
+D(6,['neko'],0,c=>naked(c,'b')&&m(c,'a')&&c.b.fucked,null,c=>`${c.a.name}, zieh raus und spritz der Katze auf den Rücken. ${c.b.name}, du schnurrst und reibst dich noch daran.`);
+D(6,['neko','cum'],0,c=>naked(c,'a')&&m(c,'b')&&c.a.oral,null,c=>`${c.a.name}, du bist die Katze und bekommst deine Belohnung. Nimm alles und schluck – dann sagst du leise: „Danke, nya~.“`);
+D(6,['neko'],0,c=>naked(c,'b')&&f(c,'a')&&f(c,'b'),c=>{c.b.hand=1;},c=>`${c.a.name}, finger die Katze, bis sie kommt. ${c.b.name}, du darfst beim Kommen laut miauen – mehr als sonst.`);
+TF(6,['neko'],null,c=>`${c.a.name}, du bist eine sehr glückliche Katze gerade. Sag ${c.b.name} in einem Satz, warum – mit einem „nya~“ am Ende.`);
+D(7,['neko','bondage'],1,c=>!c.sub.tied,c=>{c.sub.tied=1;;c.dom.dom++;},c=>`${c.dom.name}, fessel deine Katze an den Pfoten. ${c.sub.name}, du bist gefesselt und kannst nur noch schnurren. Sag: „Nya~, ich bin deine Katze.“`);
+D(7,['neko','bondage'],1,c=>c.sub.tied&&naked(c,'sub')&&m(c,'dom'),c=>{c.sub.fucked=1;;c.dom.dom++;},c=>`${c.dom.name}, deine Katze ist gefesselt. Nimm sie, während sie schnurrt. ${c.sub.name}, du sagst bei jedem Stoß „Nya~“.`);
+D(7,['neko','edge'],0,c=>naked(c,'b'),c=>{c.b.edge=1;},c=>`${c.a.name}, bring die Katze dreimal an den Rand. Beim dritten Mal darf sie kommen – und beim Kommen sagt sie nur: „Nyaaaa~.“`);
+D(7,['neko'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a'),c=>{c.b.fucked=1;},c=>`${c.a.name}, das letzte Mal für heute: nimm die Katze, wie du willst. ${c.b.name}, du beendest es mit einem langen, zufriedenen Schnurren.`);
+TF(7,['neko'],c=>true,c=>`${c.a.name}, du bist eine sehr wohlerzogene Katze gewesen. Sag ${c.b.name} drei Dinge, die du als Katze heute gelernt hast. Nya~.`);
+
+/* Catgirl-Bestrafungen */
+P(0,['neko'],null,null,c=>`${c.sub.name}, du warst keine brave Katze. Setz dich auf alle viere und sag: „Ich will wieder eine gute Katze sein, nya~.“ ${c.dom.name}, du entscheidest, ob du ihr glaubst.`);
+P(1,['neko'],null,c=>{c.sub.edge=1;;c.dom.dom++;},c=>`${c.dom.name}, deine Katze hat nicht gehorcht. Bring sie an den Rand und lass sie schnurrend warten. ${c.sub.name}, du bettelst als Katze um Erlaubnis.`);
+P(2,['neko'],null,c=>{c.dom.dom++;},c=>`${c.sub.name}, du bist nur noch eine Katze für ${c.dom.name}. Die nächsten drei Pflichten machst du auf allen vieren und antwortest nur mit „Nya~“, „Miau“ oder „Schnurr“.`);
+
+/* ---------- Neue Kategorien: Klaps, Augenbinde, Knebel, Anal-Plug ---------- */
+/* Klaps & Züchtigung */
+D(1,['spank'],0,c=>c.b.clo.hose||c.b.clo.rock,null,c=>`${c.a.name}, gib ${c.b.name} einen Klaps auf ${pos(c,'b','a','m','Arsch')}. Über ${bt(c,'b','a')}. Nicht zu fest, aber deutlich.`);
+D(2,['spank'],0,c=>!c.b.clo.hose&&!c.b.clo.rock,null,c=>`${c.a.name}, fünf Klapse auf den Po von ${c.b.name}. Langsam, mit der flachen Hand. ${c.b.name}, du zählst jeden laut mit.`);
+D(2,['spank','dom'],1,c=>!c.sub.clo.hose&&!c.sub.clo.rock,G,c=>`${c.sub.name}, leg dich über ${pos(c,'dom','a','n','Schoß')}. ${c.dom.name} gibt dir zehn Klapse und zählt laut. ${c.sub.name}, du zählst mit.`);
+D(3,['spank'],0,c=>naked(c,'b'),null,c=>`${c.a.name}, zehn Klapse auf den nackten Arsch von ${c.b.name}. ${c.b.name}, du bleibst still und zählst jeden laut.`);
+D(4,['spank','edge'],0,c=>naked(c,'b'),c=>{c.b.edge=1;},c=>`${c.a.name}, bring ${c.b.name} an den Rand. Und jedes Mal, wenn ${pn(c,'b','n')} zu nah kommt, gibt es einen Klaps.`);
+D(5,['spank','dom'],1,c=>naked(c,'sub'),G,c=>`${c.dom.name}, ${c.sub.name} gehört heute dir. Zehn Klapse, hart genug, dass die Haut brennt. ${c.sub.name}, du bedankst dich nach jedem.`);
+TF(2,['spank'],null,c=>`${c.a.name}, wie fühlt sich ein Klaps an – Schmerz oder Reiz? Was macht er mit dir?`);
+P(1,['spank'],null,null,c=>`${c.sub.name}, du bekommst zehn Klapse von ${c.dom.name}. Laut zählen, still halten.`);
+
+/* Augenbinde */
+D(0,['blind'],0,null,null,c=>`${c.a.name}, verbinde ${c.b.name} die Augen. Dann fahre ${pn(c,'b','d')} mit einem Finger über die Lippen. ${c.b.name}, du rätst, woher die Berührung kommt.`);
+D(1,['blind'],0,null,null,c=>`${c.a.name}, setz ${c.b.name} die Augenbinde auf und führ ${pn(c,'b','a')} an die Wand. Erst dann nimmst du die Hand weg.`);
+D(2,['blind'],0,null,null,c=>`${c.b.name}, Augenbinde auf. ${c.a.name}, beschreibe ${pn(c,'b','d')} leise, was du gleich tun wirst. ${c.b.name} sieht nichts und hört nur deine Stimme.`);
+D(3,['blind'],0,c=>naked(c,'b'),c=>{c.b.oral=1;},c=>`${c.b.name}, Augenbinde auf. ${c.a.name}, leck ${pn(c,'b','a')}, aber berühre ${pn(c,'b','a')} nur mit dem Mund. ${c.b.name}, du weißt nicht, wo die nächste Berührung landet.`);
+D(4,['blind'],0,c=>naked(c,'b'),c=>{c.b.hand=1;},c=>`${c.a.name}, Augenbinde auf ${c.b.name}. Dann nimm ${pn(c,'b','a')} mit der Hand. ${c.b.name}, du hörst nur die Hand und deinen eigenen Atem.`);
+D(5,['blind','dom'],1,c=>naked(c,'sub'),G,c=>`${c.dom.name}, Augenbinde auf ${c.sub.name}. ${c.sub.name}, du siehst nichts mehr. ${c.dom.name} berührt dich, wo ${pn(c,'dom','n')} will – und du sagst nicht Nein.`);
+D(7,['blind','bondage'],1,c=>c.sub.tied&&naked(c,'sub'),c=>{c.sub.edge=1;c.dom.dom++;},c=>`${c.dom.name}, ${c.sub.name} ist gefesselt und blind. Bring ${pn(c,'sub','a')} an den Rand – ${c.sub.name} spürt nur deine Hände und weiß nie, wann du aufhörst.`);
+TF(3,['blind'],null,c=>`${c.a.name}, was verändert sich, wenn du nichts siehst – wird jede Berührung stärker?`);
+P(1,['blind'],null,null,c=>`${c.sub.name}, Augenbinde auf. ${c.dom.name} stellt sich hinter dich und du wartest, bis ${pn(c,'dom','n')} dich anfasst. Du sagst kein Wort.`);
+
+/* Knebel */
+D(1,['gag'],0,null,null,c=>`${c.a.name}, leg ${c.b.name} einen Finger auf die Lippen. ${c.b.name}, du bleibst ab jetzt still – kein Wort, bis du wieder darfst.`);
+D(2,['gag'],0,null,null,c=>`${c.a.name}, knebel ${c.b.name} mit einem Tuch. ${c.b.name}, du kannst nur noch stöhnen. ${c.a.name} macht weiter, bis du an der Grenze bist.`);
+D(3,['gag'],0,c=>naked(c,'b'),c=>{c.b.oral=1;},c=>`${c.a.name}, knebel ${c.b.name}. Dann leck ${pn(c,'b','a')}, bis ${pn(c,'b','n')} sich nicht mehr beherrschen kann. ${c.b.name}, du kannst nur noch stöhnen.`);
+D(4,['gag'],0,c=>naked(c,'b'),c=>{c.b.hand=1;},c=>`${c.a.name}, knebel ${c.b.name}. Dann nimm ${pn(c,'b','a')} mit der Hand. ${c.b.name}, du kannst nicht bitten – nur warten.`);
+D(4,['gag','dom'],1,c=>naked(c,'sub'),G,c=>`${c.dom.name}, knebel ${c.sub.name}. ${c.sub.name}, du hast kein Wort mehr zu sagen. ${c.dom.name} entscheidet, wie lange das bleibt.`);
+D(7,['gag','bondage'],1,c=>c.sub.tied&&naked(c,'sub'),G,c=>`${c.dom.name}, ${c.sub.name} ist gefesselt und geknebelt. ${c.sub.name}, du kannst dich nicht bewegen und nicht sprechen. Nimm dir, was du willst.`);
+TF(2,['gag'],null,c=>`${c.a.name}, wie ist es, nicht sagen zu können, was du willst?`);
+P(1,['gag'],null,null,c=>`${c.sub.name}, Knebel rein. Die nächsten drei Minuten hörst du nur zu und stöhnst leise, wenn ${c.dom.name} es dir sagt.`);
+
+/* Anal-Plug */
+D(2,['plug'],0,c=>naked(c,'b'),null,c=>`${c.a.name}, nimm den Plug und fahr damit über die Arschritze von ${c.b.name}. Nur die Spitze. ${c.b.name}, du hältst still.`);
+D(3,['plug'],0,c=>naked(c,'b'),null,c=>`${c.a.name}, schieb ${c.b.name} den Plug ein. Langsam. ${c.b.name}, du bleibst stehen und atmest tief.`);
+D(4,['plug'],0,c=>naked(c,'b'),c=>{c.b.hand=1;},c=>`${c.a.name}, ${c.b.name} trägt den Plug. Nimm ${pn(c,'b','a')} mit der Hand, während der Plug in ${pn(c,'b','d')} steckt.`);
+D(5,['plug','anal'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a')&&f(c,'b'),c=>{c.b.fucked=1;},c=>`${c.a.name}, ${c.b.name} trägt den Plug im Arsch. Fick ${pn(c,'b','a')} in die Pussy – und lass den Plug drin.`);
+D(5,['plug','toy'],0,c=>naked(c,'a')&&naked(c,'b')&&f(c,'a')&&f(c,'b'),c=>{c.b.fucked=1;},c=>`${c.a.name}, fick ${c.b.name} mit dem Vibrator, während der Plug in ${pos(c,'b','d','m','Arsch')} steckt.`);
+D(6,['plug','cum'],0,c=>naked(c,'b')&&m(c,'a')&&c.b.fucked,null,c=>`${c.a.name}, spritz ${c.b.name} auf den Plug und den Arsch. Zieh den Plug erst danach raus.`);
+D(7,['plug','bondage'],1,c=>c.sub.tied&&naked(c,'sub'),c=>{c.sub.edge=1;c.dom.dom++;},c=>`${c.dom.name}, ${c.sub.name} ist gefesselt und trägt den Plug. Bring ${pn(c,'sub','a')} an den Rand – der Plug bleibt, bis du es sagst.`);
+P(2,['plug'],c=>naked(c,'sub'),null,c=>`${c.dom.name}, ${c.sub.name} hat den Plug verwirkt. Nimm ${pn(c,'sub','a')} mit dem Plug im Arsch, langsam und ohne Eile.`);
+
+/* ---------- Auswahl ---------- */
+function featOk(t){return t.f.every(fl=>S.feat[fl]);}
+function ctxMake(){
+  const a=S.p[S.turn], b=S.p[1-S.turn];
+  const lo=S.p[0].dom<=S.p[1].dom?S.p[0]:S.p[1], hi=lo===S.p[0]?S.p[1]:S.p[0];
+  const dom=Math.random()<0.7?lo:hi, sub=dom===S.p[0]?S.p[1]:S.p[0];
+  return {a:a,b:b,dom:dom,sub:sub,ar:S.ar};
+}
+/* Abschluss-Aufgaben (Abspritzen und danach) gibt es erst, wenn der Nutzer mindestens „geil“ ist. */
+const fin=t=>t.k==='dare'&&t.l>=6;
+function choose(kind){
+  const c=ctxMake();
+  // Rollen-Aufgaben (ro=1) regelt ihr eigenes Feature: 'dom' braucht das Dom-Feature,
+  // 'bondage', 'nc' und 'neko' bringen ihre Rollen mit. Nur Aufgaben ganz ohne Feature brauchen 'dom'.
+  const ok=t=>t.k===kind&&t.l<=S.level&&featOk(t)&&(!t.ro||S.feat.dom||t.f.length>0)&&(!t.need||t.need(c))
+    &&!(fin(t)&&S.ar<1);
+  let pool=TASKS.filter(t=>ok(t)&&!recent.includes(t));
+  if(!pool.length){recent=recent.filter(t=>t.k!==kind);pool=TASKS.filter(ok);}
+  if(!pool.length)return null;
+  // Nah am Kommen: Abschluss- und Edging-Aufgaben werden deutlich wahrscheinlicher.
+  const w=t=>(t.l===S.level?4:1)*((S.ar>=2&&(fin(t)||t.f.includes('edge')||t.hold))?3:1);
+  let sum=0;const acc=pool.map(t=>sum+=w(t));
+  const x=Math.random()*sum;const t=pool[acc.findIndex(v=>v>=x)];
+  recent.push(t);if(recent.length>14)recent.shift();
+  return {t:t,c:c};
+}
+/* ---------- Textebene: ruhig <-> hart, Vorhersagen, Verzoegern ---------- */
+const CALM=[
+  'Langsam. Spür jede Sekunde davon, bevor sie vorbei ist.',
+  'Nimm dir Zeit. Niemand hetzt dich – noch nicht.',
+  'Atme einmal tief ein. Genau so. Und jetzt bleib in diesem Gefühl.',
+  'Schließ kurz die Augen und stell dir vor, wie es gleich weitergeht.'];
+const HARD=[
+  'Du hast das nicht zu entscheiden. Dein Körper antwortet einfach.',
+  'Gleich wirst du betteln, dass es weitergeht. Und du bekommst es trotzdem nicht sofort.',
+  'Spürst du, wie wenig du dich noch wehren willst? Genau da sollst du hin.',
+  'Je mehr du dich dagegen stemmst, desto geiler wirst du. Also hör auf, dich dagegen zu stemmen.',
+  'Du bist schon viel zu weit, um noch zu wollen, dass es aufhört.'];
+const FORCE=['Du hast keine Wahl. Und genau das macht dich so geil.','Niemand fragt dich. Es passiert einfach.'];
+const EDGE=['Nicht kommen. Egal, was gleich passiert – nicht kommen.','Gleich darfst du fast. Nur fast. Halte es fest.'];
+const PUBLIC=['Stell dir vor, jemand würde dir dabei zusehen.'];
+const NYA=['Nya~','Miau.','Schnurr…','Nyaa~','Purr…','Miiiau.','*Ohren zucken*'];
+const NYA_END=['Jetzt schnurr.','Lass mich das Schnurren hören.','Sag es nochmal, diesmal mit Gefühl: nya~.','Deine Ohren verraten dich.','Der kleine Katzenmund macht genau, was ich sage.'];
+function flavor(c,t,rep){
+  S.tone=1-(S.tone||0);
+  const hard=(S.tone&&S.level>=2)||S.ar>=2||!!t.pun;
+  const out=[];
+  if(rep)out.push(`${rep[0].name}, das ist heute schon das ${rep[1]}. Mal – ${hard?'dein Körper weiß genau, was jetzt kommt.':'diesmal spürst du es noch deutlicher.'}`);
+  if(Math.random()<0.55)out.push(r(hard?HARD:CALM));
+  if(S.feat.force&&hard&&Math.random()<0.45)out.push(r(FORCE));
+  if(S.feat.edge&&S.ar>=2&&t.l<6&&Math.random()<0.4)out.push(r(EDGE));
+  if(S.feat.public&&S.ar>=2&&Math.random()<0.2)out.push(PUBLIC[0]);
+  if(S.feat.dom&&S.feat.daddy&&t.ro&&hard&&Math.random()<0.25)out.push(`Sag danach leise: „Danke, ${DN(c,'dom')}.“`);
+  if(S.feat.neko&&!t.pun&&Math.random()<0.5)out.push(r(NYA));
+  if(S.feat.neko&&t.pun&&Math.random()<0.6)out.push(r(NYA_END));
+  if(S.feat.neko&&t.ro&&Math.random()<0.3)out.push(`Sag es als Katze: „Nya~, ${DN(c,'dom')}.“`);
+  return out.join(' ');
+}
+const CNT=['oral','hand','fucked','creamed'];
+function show(kind){
+  if(S.only&&kind==='truth')kind='dare';
+  const got=choose(kind);
+  if(!got){present('none',S.level,'Auf dieser Stufe passt gerade nichts mehr zum Zustand. Spring mit + eine Stufe weiter.');return;}
+  const {t,c}=got;
+  const pre={};for(const x of['a','b'])CNT.forEach(k=>pre[x+k]=c[x][k]);
+  if(t.fx)t.fx(c);
+  let rep=null;
+  for(const x of['a','b'])for(const k of CNT)if(c[x][k]>pre[x+k]&&c[x][k]>=2)rep=[c[x],c[x][k]];
+  // Weiter geht es nur durch Pflichten – und auf Stufe 2 erst, wenn beide nackt sind.
+  const lvBefore=S.level;
+  if(t.k==='dare'&&t.l===S.level&&!t.hold&&S.cnt<PER)S.cnt++;
+  if(S.cnt>=PER&&S.level<LAST&&!(S.level===2&&!S.p.every(p=>!p.clo.under&&!p.clo.top&&!p.clo.bra))){S.level++;S.cnt=0;}
+  if(t.k==='dare')S.stat.dare++;else S.stat.truth++;
+  S.turn=1-S.turn;
+  const text=(t.txt(c)+' '+flavor(c,t,rep)).trim();
+  logAdd(t.k,t.l,text);
+  present(t.k,t.l,text);
+  speakTask(text);
+  if(S.level>lvBefore)toastLevel(S.level);
+}
+/* ---------- Bestrafungen ---------- */
+function punish(reason){
+  S.pun++;
+  const c=ctxMake();
+  const tier=S.pun<=1?0:S.pun<=3?1:2;
+  const ok=t=>featOk(t)&&t.tier<=tier&&(!t.need||t.need(c));
+  const pool=PUN.filter(ok);
+  const top=pool.filter(t=>t.tier===tier);
+  const t=(top.length&&Math.random()<0.75)?r(top):r(pool);
+  if(t.fx)t.fx(c);
+  const why=reason==='early'?'Du bist zu früh gekommen. ':reason==='skip'?'Du hast die Pflicht ausgelassen. ':'';
+  const text=why+t.txt(c)+' '+flavor(c,t,null);
+  logAdd('pun',tier,text);
+  present('pun',tier,text);
+  speakTask(text);
+}
+/* Beim manuellen Sprung werden nur Stufe und Status (Kleidung, edge, tied=0) gesetzt.
+   Zähler (oral, hand, fucked, creamed, came) bleiben unangetastet – sie bilden den echten Verlauf ab
+   und werden nur von Aufgaben bzw. dem Finale verändert. Nach einem Sprung ist niemand gefesselt;
+   den Status setzt allein die Fessel-Aufgabe der Stufe 7. */
+function setLevel(l){
+  l=Math.max(0,Math.min(LAST,l));
+  S.level=l;S.cnt=0;S.final=0;
+  S.p.forEach(p=>{
+    const c=p.clo;
+    c.hose=true;c.rock=p.rock;c.top=true;c.bra=p.g==='f';c.under=true;c.socks=true;
+    if(l>=2){c.hose=false;c.rock=false;c.under=false;c.socks=false;}
+    if(l>=3){c.top=false;c.bra=false;}
+    p.edge=0;p.tied=0;
+  });
+  recent=[];save();render(null);
+}
+
+/* ---------- Verlauf ---------- */
+function logAdd(kind,lvl,text){
+  if(!S.log)S.log=[];
+  S.log.unshift({kind:kind,lvl:lvl,txt:text,t:Date.now()});
+  if(S.log.length>120)S.log.pop();
+  save();
+}
+function fmtDur(ms){const m=Math.floor(ms/60000),h=Math.floor(m/60);return h?(h+' Std '+(m%60)+' min'):(Math.max(1,m)+' min');}
+function logOpen(){
+  const box=$('log');box.innerHTML='';
+  const st=S.stat||{dare:0,truth:0};
+  const top=S.p[0].dom!==S.p[1].dom?(S.p[0].dom>S.p[1].dom?S.p[0]:S.p[1]):null;
+  const chips=[['Dauer',fmtDur(Date.now()-(S.started||Date.now()))],['Pflichten',st.dare],['Wahrheiten',st.truth],['Bestrafungen',S.pun||0],['Stufe',S.level+' / '+LAST],['gekommen',S.p.reduce((a,p)=>a+(p.came||0),0)+'×']];
+  if(top)chips.push(['dominant',top.name]);
+  const sb=$('stats');if(sb)sb.innerHTML=chips.map(([k,v])=>`<span>${k}: <b>${esc(String(v))}</b></span>`).join('');
+  if(!S.log||!S.log.length){box.innerHTML='<div class="le"><i>noch nichts</i></div>';}
+  else S.log.forEach(e=>{
+    const k=e.kind==='truth'?'Wahrheit':e.kind==='pun'?'Bestrafung':e.kind==='fin'?'Finale':'Pflicht';
+    box.insertAdjacentHTML('beforeend',`<div class="le"><i>${k}${e.lvl!==''&&e.kind!=='fin'?' · L'+e.lvl:''}</i><b>${esc(e.txt.slice(0,120))}</b></div>`);
+  });
+  $('lov').hidden=false;
+}
+$('logbtn').addEventListener('click',logOpen);
+$('lclose').addEventListener('click',()=>{$('lov').hidden=true;});
+
+
+function tags(x){
+  const s=[],c=x.clo;
+  if(!c.top&&!c.bra&&!c.under)s.push(['nackt','hot']);
+  else{if(c.top)s.push(['Oberteil','']);if(c.bra)s.push(['BH','']);if(c.hose||c.rock)s.push([c.rock?'Rock':'Hose','']);if(c.under)s.push([x.g==='m'?'Boxershorts':'Höschen','']);}
+  if(c.socks)s.push(['Socken','']);
+  if(x.oral)s.push([x.oral+'× oral','hot']);if(x.hand)s.push([x.hand+'× Hand','hot']);if(x.fucked)s.push([x.fucked+'× gefickt','hot']);
+  if(x.creamed)s.push([x.creamed+'× Creampie','hot']);if(x.came)s.push([x.came+'× gekommen','hot']);
+  if(x.edge)s.push(['am Rand','hot']);if(x.tied)s.push(['gefesselt','hot']);
+  return s.map(([t,h])=>`<s class="${h}">${t}</s>`).join('');
+}
+function bodySvg(p){
+  const c=p.clo,g=p.g,s=[];
+  s.push('<path class="sk" d="M18.5 40 L17.5 65"/><path class="sk" d="M25.5 40 L26.5 65"/>');
+  s.push('<path class="sk2" d="M14.5 20 L9.2 43"/><path class="sk2" d="M29.5 20 L34.8 43"/>');
+  s.push('<path class="skf" d="M14 18 Q22 14 30 18 L28 40 Q22 43 16 40 Z"/>');
+  s.push('<rect class="skf" x="19.5" y="11.5" width="5" height="5.5" rx="1.5"/><circle class="skf" cx="22" cy="7.5" r="5.6"/>');
+  if(g==='f'&&c.rock)s.push('<path class="cl" d="M15 38 L29 38 L34 55 Q22 59 10 55 Z"/>');
+  else if(c.hose)s.push('<path class="cl" d="M15 39 L13.6 63 L20.4 63 L22 44 L23.6 63 L30.4 63 L29 39 Z"/>');
+  if(c.socks)s.push('<rect class="cl2" x="13.8" y="57" width="7.4" height="9.5" rx="2.2"/><rect class="cl2" x="22.8" y="57" width="7.4" height="9.5" rx="2.2"/>');
+  if(c.under)s.push(g==='m'?'<rect class="un" x="14.5" y="36" width="15" height="10" rx="2.5"/>':'<path class="un" d="M15 36 L29 36 L28 43 Q22 46.5 16 43 Z"/>');
+  if(g==='f'&&c.bra)s.push('<circle class="cl2" cx="18.3" cy="24.5" r="3.2"/><circle class="cl2" cx="25.7" cy="24.5" r="3.2"/><rect class="cl2" x="15.2" y="26.8" width="13.6" height="2.4" rx="1.2"/>');
+  if(c.top)s.push('<rect class="cl" x="10.8" y="19" width="5" height="9.5" rx="2.5"/><rect class="cl" x="28.2" y="19" width="5" height="9.5" rx="2.5"/><path class="cl" d="M13.5 18.5 Q22 14 30.5 18.5 L29.5 34 Q22 37 14.5 34 Z"/>');
+  if(p.tied)s.push('<circle class="rr" cx="8.6" cy="44.5" r="2.6"/><circle class="rr" cx="35.4" cy="44.5" r="2.6"/><path class="rr" d="M10.8 46 Q22 53 33.2 46"/>');
+  return `<svg class="fig" viewBox="0 0 44 70" aria-hidden="true">${s.join('')}</svg>`;
+}
+function render(t,kind,c){
+  applyTheme();
+  $('lvn').textContent=S.level;$('lvname').textContent=LEVELS[S.level];
+  $('down').disabled=S.level===0;
+  $('truth').disabled=$('dare').disabled=$('punbtn').disabled=false;
+  $('up').disabled=S.level===LAST;
+  const finOk=S.ar>=2&&S.level>=6&&!S.final;
+  $('finbtn').disabled=S.level<6||S.final;
+  $('finbtn').classList.toggle('pulse',finOk);
+  $('finbtn').textContent=finOk?'Finale – du bist bereit':S.final?'Finale gespielt':S.level>=6?'Finale':'Finale · ab L6';
+  if(S.only){$('truth').disabled=true;$('dare').disabled=false;$('punbtn').disabled=false;}
+  const voiceOn=S.tts!=='aus';
+  $('ttstog').classList.toggle('on',voiceOn);
+  $('ttstog').setAttribute('aria-checked',voiceOn?'true':'false');
+  $('vrow').hidden=!voiceOn;
+  if(voiceOn)fillVoiceSelect();
+  $('dots').innerHTML=LEVELS.map((_,i)=>`<i class="${i<S.level?'on':i===S.level?'half':''}" style="--p:${i===S.level&&S.level<LAST?S.cnt/PER*100:0}%"></i>`).join('');
+  const top=S.p[0].dom!==S.p[1].dom?(S.p[0].dom>S.p[1].dom?S.p[0]:S.p[1]):null;
+  $('state').innerHTML=S.p.map(p=>`<div><div class="n">${esc(p.name)}${p===top?'<em>dominant</em>':''}</div>${bodySvg(p)}<div class="tags">${tags(p)}</div></div>`).join('');
+  document.querySelectorAll('#arow button').forEach((b,i)=>b.classList.toggle('on',i===S.ar));
+  const card=$('card');card.classList.remove('in');void card.offsetWidth;card.classList.add('in');
+  const k=S.lastK,l=S.lastL;
+  $('k').textContent=k==='truth'?'Wahrheit · '+LEVELS[l]:k==='pun'?'Bestrafung · Nr. '+S.pun:k==='fin'?'Finale':k==='start'||k==='none'?'':'Pflicht · '+LEVELS[l];
+  $('k').className='k'+(k==='truth'?' truth':k==='pun'?' pun':k==='fin'?' fin':'');
+  $('txt').textContent=S.lastTxt||'';
+}
+function present(k,l,text){S.lastK=k;S.lastL=l;S.lastTxt=text;save();render(null);buzz(k==='pun'?[80,60,160]:k==='fin'?[120,80,220]:20);}
+let page2=false;
+function screen(){
+  $('setup1').hidden=!!S||page2;
+  $('setup2').hidden=!!S||!page2;
+  $('game').hidden=!S;
+}
+
+/* ---------- Setup ---------- */
+let ga='',gb='';
+const CLO_M=[['hose','Hose'],['top','Oberteil'],['under','Unterwäsche'],['socks','Socken']];
+const CLO_F=[['hose','Hose'],['rock','Rock'],['top','Oberteil'],['bra','BH'],['under','Unterwäsche'],['socks','Socken']];
+function cloTiles(container){
+  const g=container.id==='cloA'?ga:gb;if(!g){container.innerHTML='';container.hidden=true;return;}
+  container.hidden=false;
+  const items=g==='m'?CLO_M:CLO_F;
+  container.innerHTML=items.map(([id,label])=>`<button type="button" class="tile on" data-clo="${id}">${label}</button>`).join('');
+  container.querySelectorAll('.tile').forEach(btn=>btn.addEventListener('click',()=>{
+    const id=btn.dataset.clo;
+    if(g==='f'&&(id==='rock'||id==='hose')){
+      // Hose und Rock sind exclusiv
+      container.querySelectorAll('[data-clo="hose"],[data-clo="rock"]').forEach(b2=>b2.classList.remove('on'));
+      btn.classList.add('on');
+    } else btn.classList.toggle('on');
+    ready();
+  }));
+}
+function featTiles(){
+  $('feat').innerHTML=FEATS.map(([id,label])=>`<button type="button" class="tile" data-feat="${id}">${label}</button>`).join('');
+  $('feat').querySelectorAll('.tile').forEach(btn=>btn.addEventListener('click',()=>btn.classList.toggle('on')));
+}
+function readClo(container){
+  const o={};
+  container.querySelectorAll('.tile').forEach(btn=>o[btn.dataset.clo]=btn.classList.contains('on'));
+  return o;
+}
+function ready(){
+  const cA=ga?readClo($('cloA')):null, cB=gb?readClo($('cloB')):null;
+  const aOn=$('na').value.trim()&&ga&&cA&&(cA.top||cA.under), bOn=$('nb').value.trim()&&gb&&cB&&(cB.top||cB.under);
+  $('next').disabled=!(aOn&&bOn);
+}
+document.querySelectorAll('.seg').forEach(seg=>seg.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  if(seg.dataset.for==='ga'){ga=b.dataset.g;cloTiles($('cloA'));}else{gb=b.dataset.g;cloTiles($('cloB'));}
+  ready();
+}));
+$('na').addEventListener('input',ready);$('nb').addEventListener('input',ready);
+featTiles();
+$('next').addEventListener('click',()=>{
+  page2=true;$('go').disabled=false;screen();
+  $('setup2').scrollIntoView({behavior:'instant',block:'start'});
+});
+$('back').addEventListener('click',()=>{page2=false;screen();});
+
+function buildS(){
+  const a=newP($('na').value.trim(),ga), b=newP($('nb').value.trim(),gb);
+  const cA=readClo($('cloA')), cB=readClo($('cloB'));
+  a.rock=!!cA.rock;a.clo={hose:!!cA.hose,rock:ga==='f'&&!!cA.rock,top:!!cA.top,bra:ga==='f'&&!!cA.bra,under:!!cA.under,socks:!!cA.socks};
+  b.rock=!!cB.rock;b.clo={hose:!!cB.hose,rock:gb==='f'&&!!cB.rock,top:!!cB.top,bra:gb==='f'&&!!cB.bra,under:!!cB.under,socks:!!cB.socks};
+  const feat={};FEATS.forEach(([id])=>feat[id]=document.querySelector(`[data-feat="${id}"]`).classList.contains('on'));
+  return S={p:[a,b],level:0,cnt:0,turn:0,only:$('onlyc').checked,feat:feat,ar:1,pun:0,tone:0,lastK:'start',lastL:0,lastTxt:'Wahrheit oder Pflicht?',log:[],final:0,auto:true,tts:'aus',started:Date.now(),
+    stat:{dare:0,truth:0},voice:''};
+}
+$('go').addEventListener('click',()=>{
+  buildS();recent=[];save();screen();render(null);keepAwake();
+});
+$('truth').addEventListener('click',()=>{keepAwake();show('truth');});
+$('dare').addEventListener('click',()=>{keepAwake();show('dare');});
+$('down').addEventListener('click',()=>setLevel(S.level-1));
+$('up').addEventListener('click',()=>setLevel(S.level+1));
+$('punbtn').addEventListener('click',()=>punish('manual'));
+$('reset').addEventListener('click',()=>{S=null;page2=false;recent=[];try{localStorage.removeItem(KEY);}catch(e){}['lov','toast'].forEach(id=>{const el=$(id);if(el)el.hidden=true;});applyTheme();screen();});
+
+S=load();if(S&&!(S.p&&S.p.length===2&&Number.isInteger(S.level)&&S.feat))S=null;
+if(S){setAr(S.ar==null?1:S.ar);S.pun=S.pun||0;S.only=!!S.only;S.log=S.log||[];S.final=S.final||0;S.auto=!S.auto?true:S.auto;S.tts=S.tts||'aus';if(S.tts!=='aus'&&S.tts!=='an')S.tts='an';S.voice=S.voice||'';S.started=S.started||Date.now();S.stat=S.stat||{dare:0,truth:0};S.p.forEach(p=>p.came=p.came||0);
+  if('cnc' in S.feat){if(S.feat.cnc&&!('nc' in S.feat))S.feat.nc=true;delete S.feat.cnc;}
+  FEATS.forEach(([id])=>{if(!(id in S.feat))S.feat[id]=false;});
+  delete S.cnc;delete S.paused;delete S.after;
+  if(S.lastK==='safeword'){S.final=0;S.lastK='start';S.lastL=0;S.lastTxt='Wahrheit oder Pflicht?';S.log=(S.log||[]).filter(e=>e.kind!=='safeword');}}
+screen();if(S){render(null);keepAwake();}
+/* ---------- Erregung, Bestrafung ---------- */
+/* Erregung 0–3: 0 noch ruhig, 1 geil, 2 sehr nah, 3 am Rand. Ab 3 gilt „am Rand“ (edge) für beide. */
+function setAr(v){
+  v=Math.round(+v);
+  if(!Number.isFinite(v))v=1;
+  S.ar=Math.max(0,Math.min(3,v));
+  if(S.ar===3)S.p.forEach(p=>p.edge=1);
+}
+document.querySelectorAll('#arow button').forEach((b,i)=>b.addEventListener('click',()=>{
+  setAr(i);S.auto=false;save();render(null);
+}));
+$('skip').addEventListener('click',()=>{ if((S.lastK==='dare'||S.lastK==='pun'))punish('skip');else if(S.lastK==='fin')finale();else show('truth'); });
+
+/* ---------- TTS (dominante Stimme) ---------- */
+function allVoices(){
+  try{return ('speechSynthesis' in window)?(speechSynthesis.getVoices()||[]):[];}catch(e){return [];}
+}
+function deVoices(){
+  const vs=allVoices();
+  const de=vs.filter(v=>/^de([-_.]|$)/i.test(v.lang||''));
+  return de.length?de:vs;
+}
+function pickVoice(){
+  try{
+    const de=allVoices().filter(v=>/^de([-_.]|$)/i.test(v.lang||''));
+    const list=deVoices();
+    if(S&&S.voice){
+      const sel=list.find(v=>v.name===S.voice||v.voiceURI===S.voice);
+      if(sel){VOICE=sel;return VOICE;}
+    }
+    VOICE=de.find(v=>/female|anna|katja|maja|petra|hedda/i.test(v.name))||de.find(v=>/google/i.test(v.name))||de[0]||null;
+    return VOICE;
+  }catch(e){VOICE=null;return null;}
+}
+if('speechSynthesis' in window){
+  pickVoice();speechSynthesis.onvoiceschanged=()=>{pickVoice();if(S)render(null);};
+}
+function fillVoiceSelect(){
+  const sel=$('voicesel');if(!sel)return;
+  try{
+    const list=deVoices();
+    if(!list.length)return;
+    const sig=list.map(v=>v.name).join('|');
+    if(sel.dataset.sig!==sig){
+      sel.dataset.sig=sig;
+      sel.innerHTML='<option value="">Automatisch</option>'+list.map(v=>`<option value="${esc(v.name)}">${esc(v.name.replace(/^(Microsoft|Google)\s*/,'')+' · '+v.lang)}</option>`).join('');
+    }
+    const want=(S&&S.voice)||'';
+    sel.value=list.some(v=>v.name===want)?want:'';
+  }catch(e){}
+}
+function speak(text){
+  if(!S||S.tts==='aus'||!('speechSynthesis' in window)){return;}
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    if(!VOICE)pickVoice();
+    const use=VOICE;
+    if(use)u.voice=use;
+    u.lang=(use&&use.lang)||'de-DE';
+    u.rate=0.88;
+    u.pitch=1.05;
+    u.volume=0.7;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function speakTask(text){
+  if(!S||S.tts==='aus'||!text)return;
+  // Nur die Aufgabe, ohne Flavor-Anhang.
+  speak(text.split(' ').slice(0,40).join(' '),false);
+}
+$('ttstog').addEventListener('click',()=>{
+  if(!S)return;
+  S.tts=S.tts==='aus'?'an':'aus';
+  pickVoice();
+  if(S.tts!=='aus'){speakTask(S.lastTxt);}
+  else try{speechSynthesis.cancel();}catch(e){}
+  save();render(null);
+});
+$('voicesel').addEventListener('change',()=>{
+  const name=$('voicesel').value;
+  S.voice=name||'';
+  VOICE=name?(allVoices().find(v=>v.name===name)||null):null;
+  if(!name)pickVoice();
+  save();
+  if(S.tts!=='aus')speak('Hör gut zu. Ich bestimme, was als Nächstes passiert.',true);
+});
+$('vtest').addEventListener('click',()=>{
+  if(!S||S.tts==='aus')return;
+  speak('Hör gut zu. Ich bestimme, was als Nächstes passiert.',true);
+});
+
+/* ---------- Erregungs-Automatik ---------- */
+/* auto=true: erregung steigt aus level, edging-tasks, zeit und dauer der session.
+   Die manuellen Buttons bleiben aktiv – ein Klick setzt auto auf false bis zum nächsten Reset. */
+function autoTick(){
+  if(!S||!S.auto||S.final)return;
+  // Erregung folgt einer Stufenleiter: level + Edging + NC heben sie an.
+  // Zeit macht den Feinschliff (alle ~2 Minuten ein Punkt mehr).
+  const lv=S.level;
+  let target=0;
+  if(lv>=1)target=Math.max(target,1);
+  if(lv>=3)target=Math.max(target,2);
+  if(lv>=5)target=Math.max(target,2);
+  if(lv>=6&&(S.p.some(p=>p.edge)||S.ar>=2))target=Math.max(target,3);
+  if(S.feat.nc&&lv>=4)target=Math.max(target,2);
+  const mins=((Date.now()-(S.started||Date.now()))/60000);
+  if(mins>=8)target=Math.max(target,2);
+  if(mins>=20)target=Math.max(target,3);
+  if(target>S.ar){setAr(target);save();render(null);}
+}
+setInterval(autoTick,3000);
+
+/* ---------- Vibration, Display wach, Toast ---------- */
+function buzz(p){
+  try{
+    if(typeof navigator==='undefined'||!navigator.vibrate)return;
+    navigator.vibrate(p||20);
+  }catch(e){}
+}
+function keepAwake(){
+  try{
+    if(typeof navigator==='undefined'||!('wakeLock' in navigator))return;
+    if(document.visibilityState!=='visible')return;
+    if(WL){try{WL.release();}catch(e){}}WL=null;
+    navigator.wakeLock.request('screen').then(l=>{WL=l;}).catch(()=>{});
+  }catch(e){}
+}
+if(typeof document!=='undefined'&&document.addEventListener){
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake();});
+}
+function toastLevel(l){
+  const el=$('toast');if(!el)return;
+  $('toastn').textContent=String(l);
+  $('toastname').textContent=LEVELS[l];
+  el.hidden=false;
+  void el.offsetWidth;
+  el.classList.add('show');
+  if(toastT)clearTimeout(toastT);
+  toastT=setTimeout(()=>{el.classList.remove('show');el.hidden=true;toastT=0;},2600);
+}
+function applyTheme(){
+  try{
+    const c=LVCOL[(S&&S.level)||0]||LVCOL[0];
+    document.documentElement.style.setProperty('--g1',c[0]);
+    document.documentElement.style.setProperty('--g2',c[1]);
+    document.body.dataset.lv=(S&&S.level!=null)?S.level:0;
+  }catch(e){}
+}
+
+/* ---------- Finale-Varianten ---------- */
+const FINALES=[
+  // [features, bedingung, text(c)]
+  [null,c=>true,c=>{
+    const mf=m(c,'a')&&f(c,'b'),fm=f(c,'a')&&m(c,'b');
+    const pos1=mf?'in die Pussy von '+c.b.name:fm?'auf den Schwanz von '+c.b.name:'aneinander';
+    return `${c.a.name}, du bist bereit. Komm jetzt – ${pos1}. Langsam und tief. Spür, wie es durch dich zieht. ${r(['Genau so. Halt es nicht auf.','Du hast es dir verdient.','Lass los.'])}`;
+  }],
+  [['creampie'],c=>(m(c,'a')&&f(c,'b'))||(m(c,'b')&&f(c,'a')),c=>{
+    const [top,bottom]=m(c,'a')&&f(c,'b')?[c.a,c.b]:[c.b,c.a];
+    return `${c.dom.name}, das Finale: spritz tief in ${bottom.name} hinein und bleib drin, bis der letzte Tropfen drin ist. ${bottom.name}, du liegst still und nimmst alles.`;
+  }],
+  [['bondage'],c=>c.sub.tied,c=>`${c.dom.name}, ${c.sub.name} ist gefesselt und am Rande. Nimm ${pn(c,'sub','a')} noch einmal hart – ${c.sub.name} kommt auf Kommando, wenn du es sagst. Und du sagst es jetzt.`],
+  [['nc'],c=>true,c=>`${c.sub.name}, du hast „Nein“ gesagt. ${c.dom.name} hört trotzdem nicht auf – das ist das Finale. ${c.sub.name}, komm, während du weiter Nein sagst. Das ist die Wahrheit deines Körpers.`],
+  [['edge','longedge'],c=>c.a.edge||c.b.edge,c=>`${c.a.name}, du bist so lange am Rand gehalten worden. Du darfst jetzt. Aber erst wenn du laut sagst, was du gerade brauchst. Dann: komm.`],
+  [['daddy','dom'],c=>true,c=>`${c.sub.name}, schau ${c.dom.name} an. ${DN(c,'dom')} erlaubt es dir jetzt. Komm für ${DN(c,'dom')}. Sag danke, wenn du fertig bist.`]
+];
+$('finbtn').addEventListener('click',()=>{finale();});
+function finale(){
+  const c=ctxMake();
+  S.final=1;
+  c.a.came++;c.b.came++;
+  const pool=FINALES.filter(([feat,need])=>(!feat||feat.every(fl=>S.feat[fl]))&&need(c));
+  const [, , gen]=r(pool);
+  const text=gen(c);
+  logAdd('fin','',text);
+  present('fin','',text);
+  speakTask(text);
+}
+</script>
+</body>
+</html>
