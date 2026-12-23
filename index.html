@@ -13,6 +13,11 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;color:var(--fg);font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+body.light{--bg1:#f5f0ff;--bg2:#e8e0f5;--glass:rgba(0,0,0,.05);--line:rgba(0,0,0,.12);--fg:#1a1038;--dim:#6a6080;--hot:#d946ef;--g1:#7c3aed;--g2:#2563eb}
+body.light{background:
+  radial-gradient(900px 600px at 85% -10%,rgba(139,92,246,.15),transparent 60%),
+  radial-gradient(800px 700px at -15% 40%,rgba(59,130,246,.12),transparent 60%),
+  linear-gradient(160deg,var(--bg1),var(--bg2) 60%,#ddd6f3);}
 body{min-height:100dvh;background:
   radial-gradient(900px 600px at 85% -10%,rgba(139,92,246,.35),transparent 60%),
   radial-gradient(800px 700px at -15% 40%,rgba(59,130,246,.28),transparent 60%),
@@ -81,6 +86,9 @@ button{font-family:inherit}
 .punish{width:100%;margin-top:12px;border:0;border-radius:20px;font-size:1.05rem;font-weight:700;padding:17px 0;cursor:pointer;color:#ffe4e6;background:linear-gradient(135deg,#f43f5e,#b91c1c);box-shadow:0 8px 26px rgba(244,63,94,.35);transition:transform .15s}
 .punish:active{transform:scale(.98)}
 .foot{gap:4px;flex-wrap:wrap}
+.rating{display:flex;justify-content:center;gap:12px;margin:8px 0 0}
+.rating .rate{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;font-size:1.3rem;padding:8px 16px;cursor:pointer;transition:all .2s;opacity:.5}
+.rating .rate.on{opacity:1;background:rgba(240,171,252,.18);border-color:rgba(240,171,252,.45)}
 .albl{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:18px 0 0;text-align:center}
 .arow{display:flex;gap:6px;margin-top:10px}
 .arow button{flex:1 1 0;min-width:0;min-height:48px;display:flex;align-items:center;justify-content:center;padding:10px 2px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--dim);font-size:clamp(9px,3.55vw,min(14px,.88rem));line-height:1.1;white-space:nowrap;cursor:pointer;transition:all .2s;touch-action:manipulation}
@@ -184,6 +192,10 @@ button{font-family:inherit}
       <div class="k" id="k"></div>
       <p id="txt"></p>
     </div>
+    <div class="rating" id="rating" hidden>
+      <button type="button" class="rate" id="rateup" data-rate="1" aria-label="Gut">👍</button>
+      <button type="button" class="rate" id="ratedown" data-rate="-1" aria-label="Schlecht">👎</button>
+    </div>
 
     <p class="albl">Wie nah bist du gerade?</p>
     <div class="arow" id="arow"><button type="button">noch ruhig</button><button type="button">geil</button><button type="button">sehr nah</button><button type="button">am Rand</button></div>
@@ -204,6 +216,7 @@ button{font-family:inherit}
     <div class="foot">
       <button class="link" id="skip">Überspringen</button>
       <button class="link" id="logbtn">Verlauf</button>
+      <button class="link" id="themebtn" type="button">☀️</button>
       <button class="link" id="reset">Neu starten</button>
     </div>
   </section>
@@ -627,8 +640,10 @@ function choose(kind){
   let pool=TASKS.filter(t=>ok(t)&&!recent.includes(t));
   if(!pool.length){recent=recent.filter(t=>t.k!==kind);pool=TASKS.filter(ok);}
   if(!pool.length)return null;
+  // Bewertung: gut bewertete Aufgaben öfter, schlecht bewertete seltener.
+  const rateWeight=t=>{const r=(S.ratings||{})[TASKS.indexOf(t)]||0;return r>0?2:r<0?0.3:1;};
   // Nah am Kommen: Abschluss- und Edging-Aufgaben werden deutlich wahrscheinlicher.
-  const w=t=>(t.l===S.level?4:1)*((S.ar>=2&&(fin(t)||t.f.includes('edge')||t.hold))?3:1);
+  const w=t=>(t.l===S.level?4:1)*((S.ar>=2&&(fin(t)||t.f.includes('edge')||t.hold))?3:1)*rateWeight(t);
   let sum=0;const acc=pool.map(t=>sum+=w(t));
   const x=Math.random()*sum;const t=pool[acc.findIndex(v=>v>=x)];
   recent.push(t);if(recent.length>14)recent.shift();
@@ -670,8 +685,9 @@ const CNT=['oral','hand','fucked','creamed'];
 function show(kind){
   if(S.only&&kind==='truth')kind='dare';
   const got=choose(kind);
-  if(!got){present('none',S.level,'Auf dieser Stufe passt gerade nichts mehr zum Zustand. Spring mit + eine Stufe weiter.');return;}
+  if(!got){S.lastTaskIdx=-1;present('none',S.level,'Auf dieser Stufe passt gerade nichts mehr zum Zustand. Spring mit + eine Stufe weiter.');return;}
   const {t,c}=got;
+  S.lastTaskIdx=TASKS.indexOf(t);
   const pre={};for(const x of['a','b'])CNT.forEach(k=>pre[x+k]=c[x][k]);
   if(t.fx)t.fx(c);
   let rep=null;
@@ -691,6 +707,7 @@ function show(kind){
 /* ---------- Bestrafungen ---------- */
 function punish(reason){
   S.pun++;
+  S.lastTaskIdx=-1;
   const c=ctxMake();
   const tier=S.pun<=1?0:S.pun<=3?1:2;
   const ok=t=>featOk(t)&&t.tier<=tier&&(!t.need||t.need(c));
@@ -783,11 +800,22 @@ function render(t,kind,c){
   $('finbtn').classList.toggle('pulse',finOk);
   $('finbtn').textContent=finOk?'Finale – du bist bereit':S.final?'Finale gespielt':S.level>=6?'Finale':'Finale · ab L6';
   if(S.only){$('truth').disabled=true;$('dare').disabled=false;$('punbtn').disabled=false;}
+  // Bewertungs-Buttons nur zeigen, wenn eine Aufgabe angezeigt wird.
+  const showRate=S.lastK&&S.lastK!=='start'&&S.lastK!=='none'&&S.lastTaskIdx>=0;
+  $('rating').hidden=!showRate;
+  if(showRate){
+    const r=(S.ratings||{})[S.lastTaskIdx]||0;
+    $('rateup').classList.toggle('on',r===1);
+    $('ratedown').classList.toggle('on',r===-1);
+  }
   const voiceOn=S.tts!=='aus';
   $('ttstog').classList.toggle('on',voiceOn);
   $('ttstog').setAttribute('aria-checked',voiceOn?'true':'false');
   $('vrow').hidden=!voiceOn;
   if(voiceOn)fillVoiceSelect();
+  // Theme anwenden.
+  document.body.classList.toggle('light',S.theme==='light');
+  $('themebtn').textContent=S.theme==='light'?'🌙':'☀️';
   $('dots').innerHTML=LEVELS.map((_,i)=>`<i class="${i<S.level?'on':i===S.level?'half':''}" style="--p:${i===S.level&&S.level<LAST?S.cnt/PER*100:0}%"></i>`).join('');
   const top=S.p[0].dom!==S.p[1].dom?(S.p[0].dom>S.p[1].dom?S.p[0]:S.p[1]):null;
   $('state').innerHTML=S.p.map(p=>`<div><div class="n">${esc(p.name)}${p===top?'<em>dominant</em>':''}</div>${bodySvg(p)}<div class="tags">${tags(p)}</div></div>`).join('');
@@ -860,7 +888,7 @@ function buildS(){
   b.rock=!!cB.rock;b.clo={hose:!!cB.hose,rock:gb==='f'&&!!cB.rock,top:!!cB.top,bra:gb==='f'&&!!cB.bra,under:!!cB.under,socks:!!cB.socks};
   const feat={};FEATS.forEach(([id])=>feat[id]=document.querySelector(`[data-feat="${id}"]`).classList.contains('on'));
   return S={p:[a,b],level:0,cnt:0,turn:0,only:$('onlyc').checked,feat:feat,ar:1,pun:0,tone:0,lastK:'start',lastL:0,lastTxt:'Wahrheit oder Pflicht?',log:[],final:0,auto:true,tts:'aus',started:Date.now(),
-    stat:{dare:0,truth:0},voice:''};
+    stat:{dare:0,truth:0},voice:'',ratings:{},theme:'dark',lastTaskIdx:-1};
 }
 $('go').addEventListener('click',()=>{
   buildS();recent=[];save();screen();render(null);keepAwake();
@@ -870,14 +898,15 @@ $('dare').addEventListener('click',()=>{keepAwake();show('dare');});
 $('down').addEventListener('click',()=>setLevel(S.level-1));
 $('up').addEventListener('click',()=>setLevel(S.level+1));
 $('punbtn').addEventListener('click',()=>punish('manual'));
-$('reset').addEventListener('click',()=>{S=null;page2=false;recent=[];try{localStorage.removeItem(KEY);}catch(e){}['lov','toast'].forEach(id=>{const el=$(id);if(el)el.hidden=true;});applyTheme();screen();});
+$('reset').addEventListener('click',()=>{S=null;page2=false;recent=[];try{localStorage.removeItem(KEY);}catch(e){}['lov','toast'].forEach(id=>{const el=$(id);if(el)el.hidden=true;});document.body.classList.remove('light');applyTheme();screen();});
 
 S=load();if(S&&!(S.p&&S.p.length===2&&Number.isInteger(S.level)&&S.feat))S=null;
 if(S){setAr(S.ar==null?1:S.ar);S.pun=S.pun||0;S.only=!!S.only;S.log=S.log||[];S.final=S.final||0;S.auto=!S.auto?true:S.auto;S.tts=S.tts||'aus';if(S.tts!=='aus'&&S.tts!=='an')S.tts='an';S.voice=S.voice||'';S.started=S.started||Date.now();S.stat=S.stat||{dare:0,truth:0};S.p.forEach(p=>p.came=p.came||0);
   if('cnc' in S.feat){if(S.feat.cnc&&!('nc' in S.feat))S.feat.nc=true;delete S.feat.cnc;}
   FEATS.forEach(([id])=>{if(!(id in S.feat))S.feat[id]=false;});
   delete S.cnc;delete S.paused;delete S.after;
-  if(S.lastK==='safeword'){S.final=0;S.lastK='start';S.lastL=0;S.lastTxt='Wahrheit oder Pflicht?';S.log=(S.log||[]).filter(e=>e.kind!=='safeword');}}
+  if(S.lastK==='safeword'){S.final=0;S.lastK='start';S.lastL=0;S.lastTxt='Wahrheit oder Pflicht?';S.log=(S.log||[]).filter(e=>e.kind!=='safeword');}
+  S.ratings=S.ratings||{};S.theme=S.theme||'dark';S.lastTaskIdx=S.lastTaskIdx||-1;}
 screen();if(S){render(null);keepAwake();}
 /* ---------- Erregung, Bestrafung ---------- */
 /* Erregung 0–3: 0 noch ruhig, 1 geil, 2 sehr nah, 3 am Rand. Ab 3 gilt „am Rand“ (edge) für beide. */
@@ -956,6 +985,23 @@ $('ttstog').addEventListener('click',()=>{
   pickVoice();
   if(S.tts!=='aus'){speakTask(S.lastTxt);}
   else try{speechSynthesis.cancel();}catch(e){}
+  save();render(null);
+});
+// Bewertungs-Buttons
+['rateup','ratedown'].forEach(id=>{
+  $(id).addEventListener('click',()=>{
+    if(!S||S.lastTaskIdx<0)return;
+    const r=+$(id).dataset.rate;
+    if(!S.ratings)S.ratings={};
+    if(S.ratings[S.lastTaskIdx]===r)delete S.ratings[S.lastTaskIdx];
+    else S.ratings[S.lastTaskIdx]=r;
+    save();render(null);
+  });
+});
+// Theme-Toggle
+$('themebtn').addEventListener('click',()=>{
+  if(!S)return;
+  S.theme=S.theme==='light'?'dark':'light';
   save();render(null);
 });
 $('voicesel').addEventListener('change',()=>{
@@ -1048,6 +1094,7 @@ const FINALES=[
 ];
 $('finbtn').addEventListener('click',()=>{finale();});
 function finale(){
+  S.lastTaskIdx=-1;
   const c=ctxMake();
   S.final=1;
   c.a.came++;c.b.came++;
