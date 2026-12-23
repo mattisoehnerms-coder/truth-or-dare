@@ -2,7 +2,11 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0520">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0a0614">
 <title>Truth or Dare</title>
 <style>
@@ -86,6 +90,7 @@ button{font-family:inherit}
 .punish{width:100%;margin-top:12px;border:0;border-radius:20px;font-size:1.05rem;font-weight:700;padding:17px 0;cursor:pointer;color:#ffe4e6;background:linear-gradient(135deg,#f43f5e,#b91c1c);box-shadow:0 8px 26px rgba(244,63,94,.35);transition:transform .15s}
 .punish:active{transform:scale(.98)}
 .foot{gap:4px;flex-wrap:wrap}
+.foot .link.on{color:var(--hot);font-weight:600}
 .rating{display:flex;justify-content:center;gap:12px;margin:8px 0 0}
 .rating .rate{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;font-size:1.3rem;padding:8px 16px;cursor:pointer;transition:all .2s;opacity:.5}
 .rating .rate.on{opacity:1;background:rgba(240,171,252,.18);border-color:rgba(240,171,252,.45)}
@@ -195,6 +200,7 @@ button{font-family:inherit}
     <div class="rating" id="rating" hidden>
       <button type="button" class="rate" id="rateup" data-rate="1" aria-label="Gut">👍</button>
       <button type="button" class="rate" id="ratedown" data-rate="-1" aria-label="Schlecht">👎</button>
+      <button type="button" class="rate" id="favbtn" aria-label="Favorit">☆</button>
     </div>
 
     <p class="albl">Wie nah bist du gerade?</p>
@@ -216,6 +222,8 @@ button{font-family:inherit}
     <div class="foot">
       <button class="link" id="skip">Überspringen</button>
       <button class="link" id="logbtn">Verlauf</button>
+      <button class="link" id="favfilt" type="button">☆ Favoriten</button>
+      <button class="link" id="soundbtn" type="button">🔊</button>
       <button class="link" id="themebtn" type="button">☀️</button>
       <button class="link" id="reset">Neu starten</button>
     </div>
@@ -252,6 +260,25 @@ const LVCOL=[['#8b5cf6','#3b82f6'],['#818cf8','#38bdf8'],['#a855f7','#ec4899'],[
 let S=null, recent=[], VOICE=null, toastT=0, WL=null;
 
 const newP=(name,g)=>({name,g,rock:false,clo:{hose:true,rock:false,top:true,bra:g==='f',under:true,socks:true},oral:0,hand:0,fucked:0,creamed:0,tied:0,edge:0,came:0,dom:0});
+/* ---------- Sound & Haptik ---------- */
+let ACTX=null;
+const getCtx=()=>{if(!ACTX){try{ACTX=new (window.AudioContext||window.webkitAudioContext)();}catch(e){ACTX=null;}}return ACTX;};
+const beep=(freq=440,dur=0.12,type='sine',vol=0.15)=>{
+  if(!S||!S.sound)return;
+  const c=getCtx();if(!c)return;
+  try{
+    const o=c.createOscillator(),g=c.createGain();
+    o.type=type;o.frequency.value=freq;
+    g.gain.setValueAtTime(vol,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+    o.connect(g);g.connect(c.destination);
+    o.start();o.stop(c.currentTime+dur);
+  }catch(e){}
+};
+const soundLevel=()=>{beep(523,0.1);setTimeout(()=>beep(659,0.12),90);};
+const soundCome=()=>{beep(392,0.15,'triangle',0.2);setTimeout(()=>beep(523,0.2,'triangle',0.2),120);setTimeout(()=>beep(784,0.25,'triangle',0.22),260);};
+const soundFinale=()=>{[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,0.18,'sine',0.18),i*110));};
+const vib=(ms=40)=>{try{if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY));}catch(e){return null;}};
 
@@ -638,7 +665,8 @@ function choose(kind){
   const ok=t=>t.k===kind&&t.l<=S.level&&featOk(t)&&(!t.ro||S.feat.dom||t.f.length>0)&&(!t.need||t.need(c))
     &&!(fin(t)&&S.ar<1);
   let pool=TASKS.filter(t=>ok(t)&&!recent.includes(t));
-  if(!pool.length){recent=recent.filter(t=>t.k!==kind);pool=TASKS.filter(ok);}
+  if(S.favOnly)pool=pool.filter(t=>(S.favorites||{})[TASKS.indexOf(t)]);
+  if(!pool.length){recent=recent.filter(t=>t.k!==kind);pool=TASKS.filter(ok);if(S.favOnly)pool=pool.filter(t=>(S.favorites||{})[TASKS.indexOf(t)]);}
   if(!pool.length)return null;
   // Bewertung: gut bewertete Aufgaben öfter, schlecht bewertete seltener.
   const rateWeight=t=>{const r=(S.ratings||{})[TASKS.indexOf(t)]||0;return r>0?2:r<0?0.3:1;};
@@ -728,6 +756,7 @@ function punish(reason){
 function setLevel(l){
   l=Math.max(0,Math.min(LAST,l));
   S.level=l;S.cnt=0;S.final=0;
+  soundLevel();vib(60);
   S.p.forEach(p=>{
     const c=p.clo;
     c.hose=true;c.rock=p.rock;c.top=true;c.bra=p.g==='f';c.under=true;c.socks=true;
@@ -750,7 +779,8 @@ function logOpen(){
   const box=$('log');box.innerHTML='';
   const st=S.stat||{dare:0,truth:0};
   const top=S.p[0].dom!==S.p[1].dom?(S.p[0].dom>S.p[1].dom?S.p[0]:S.p[1]):null;
-  const chips=[['Dauer',fmtDur(Date.now()-(S.started||Date.now()))],['Pflichten',st.dare],['Wahrheiten',st.truth],['Bestrafungen',S.pun||0],['Stufe',S.level+' / '+LAST],['gekommen',S.p.reduce((a,p)=>a+(p.came||0),0)+'×']];
+  const favCount=Object.keys(S.favorites||{}).length;
+  const chips=[['Dauer',fmtDur(Date.now()-(S.started||Date.now()))],['Pflichten',st.dare],['Wahrheiten',st.truth],['Bestrafungen',S.pun||0],['Stufe',S.level+' / '+LAST],['gekommen',S.p.reduce((a,p)=>a+(p.came||0),0)+'×'],['Favoriten',favCount]];
   if(top)chips.push(['dominant',top.name]);
   const sb=$('stats');if(sb)sb.innerHTML=chips.map(([k,v])=>`<span>${k}: <b>${esc(String(v))}</b></span>`).join('');
   if(!S.log||!S.log.length){box.innerHTML='<div class="le"><i>noch nichts</i></div>';}
@@ -807,7 +837,15 @@ function render(t,kind,c){
     const r=(S.ratings||{})[S.lastTaskIdx]||0;
     $('rateup').classList.toggle('on',r===1);
     $('ratedown').classList.toggle('on',r===-1);
+    const isFav=!!(S.favorites||{})[S.lastTaskIdx];
+    $('favbtn').textContent=isFav?'★':'☆';
+    $('favbtn').classList.toggle('on',isFav);
   }
+  // Favoriten-Filter Button
+  $('favfilt').classList.toggle('on',!!S.favOnly);
+  $('favfilt').textContent=S.favOnly?'★ Favoriten':'☆ Favoriten';
+  // Sound Button
+  $('soundbtn').textContent=S.sound?'🔊':'🔇';
   const voiceOn=S.tts!=='aus';
   $('ttstog').classList.toggle('on',voiceOn);
   $('ttstog').setAttribute('aria-checked',voiceOn?'true':'false');
@@ -888,7 +926,7 @@ function buildS(){
   b.rock=!!cB.rock;b.clo={hose:!!cB.hose,rock:gb==='f'&&!!cB.rock,top:!!cB.top,bra:gb==='f'&&!!cB.bra,under:!!cB.under,socks:!!cB.socks};
   const feat={};FEATS.forEach(([id])=>feat[id]=document.querySelector(`[data-feat="${id}"]`).classList.contains('on'));
   return S={p:[a,b],level:0,cnt:0,turn:0,only:$('onlyc').checked,feat:feat,ar:1,pun:0,tone:0,lastK:'start',lastL:0,lastTxt:'Wahrheit oder Pflicht?',log:[],final:0,auto:true,tts:'aus',started:Date.now(),
-    stat:{dare:0,truth:0},voice:'',ratings:{},theme:'dark',lastTaskIdx:-1};
+    stat:{dare:0,truth:0},voice:'',ratings:{},favorites:{},favOnly:false,sound:true,theme:'dark',lastTaskIdx:-1};
 }
 $('go').addEventListener('click',()=>{
   buildS();recent=[];save();screen();render(null);keepAwake();
@@ -906,15 +944,16 @@ if(S){setAr(S.ar==null?1:S.ar);S.pun=S.pun||0;S.only=!!S.only;S.log=S.log||[];S.
   FEATS.forEach(([id])=>{if(!(id in S.feat))S.feat[id]=false;});
   delete S.cnc;delete S.paused;delete S.after;
   if(S.lastK==='safeword'){S.final=0;S.lastK='start';S.lastL=0;S.lastTxt='Wahrheit oder Pflicht?';S.log=(S.log||[]).filter(e=>e.kind!=='safeword');}
-  S.ratings=S.ratings||{};S.theme=S.theme||'dark';S.lastTaskIdx=S.lastTaskIdx||-1;}
+  S.ratings=S.ratings||{};S.favorites=S.favorites||{};S.favOnly=!!S.favOnly;S.sound=S.sound!==false;S.theme=S.theme||'dark';S.lastTaskIdx=S.lastTaskIdx||-1;}
 screen();if(S){render(null);keepAwake();}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
 /* ---------- Erregung, Bestrafung ---------- */
 /* Erregung 0–3: 0 noch ruhig, 1 geil, 2 sehr nah, 3 am Rand. Ab 3 gilt „am Rand“ (edge) für beide. */
 function setAr(v){
   v=Math.round(+v);
   if(!Number.isFinite(v))v=1;
   S.ar=Math.max(0,Math.min(3,v));
-  if(S.ar===3)S.p.forEach(p=>p.edge=1);
+  if(S.ar===3){S.p.forEach(p=>p.edge=1);soundCome();vib([60,30,60]);}
 }
 document.querySelectorAll('#arow button').forEach((b,i)=>b.addEventListener('click',()=>{
   setAr(i);S.auto=false;save();render(null);
@@ -997,6 +1036,26 @@ $('ttstog').addEventListener('click',()=>{
     else S.ratings[S.lastTaskIdx]=r;
     save();render(null);
   });
+});
+// Favorit-Button
+$('favbtn').addEventListener('click',()=>{
+  if(!S||S.lastTaskIdx<0)return;
+  if(!S.favorites)S.favorites={};
+  if(S.favorites[S.lastTaskIdx])delete S.favorites[S.lastTaskIdx];
+  else S.favorites[S.lastTaskIdx]=true;
+  save();render(null);
+});
+// Favoriten-Filter
+$('favfilt').addEventListener('click',()=>{
+  if(!S)return;
+  S.favOnly=!S.favOnly;
+  save();render(null);
+});
+// Sound-Toggle
+$('soundbtn').addEventListener('click',()=>{
+  if(!S)return;
+  S.sound=!S.sound;
+  save();render(null);
 });
 // Theme-Toggle
 $('themebtn').addEventListener('click',()=>{
@@ -1095,6 +1154,7 @@ const FINALES=[
 $('finbtn').addEventListener('click',()=>{finale();});
 function finale(){
   S.lastTaskIdx=-1;
+  soundFinale();vib([80,40,80]);
   const c=ctxMake();
   S.final=1;
   c.a.came++;c.b.came++;
