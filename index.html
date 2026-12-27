@@ -139,6 +139,17 @@ button{font-family:inherit}
 .stats{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
 .stats span{font-size:.72rem;color:#e9e3f8;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:999px;padding:5px 10px}
 .stats span b{color:var(--hot);font-weight:700}
+/* Pornhub-Fenster */
+.phwin{position:fixed;z-index:55;width:320px;height:240px;min-width:220px;min-height:160px;display:flex;flex-direction:column;background:var(--bg2);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.55);overflow:hidden;touch-action:none}
+.phbar{display:flex;align-items:center;gap:4px;padding:6px;background:rgba(255,255,255,.06);border-bottom:1px solid var(--line);flex:0 0 auto;cursor:grab;user-select:none;touch-action:none}
+.phbar:active{cursor:grabbing}
+.phtitle{font-size:.72rem;font-weight:700;color:var(--hot);padding:0 4px;white-space:nowrap}
+.phwin .phurl{flex:1;min-width:0;width:auto;font-size:.7rem;padding:5px 6px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--fg)}
+.phb{width:26px;height:26px;flex:none;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--fg);font-size:.8rem;line-height:1;padding:0;cursor:pointer}
+.phb:hover{border-color:var(--hot)}
+.phbody{flex:1;min-height:0;background:#000}
+.phbody iframe{width:100%;height:100%;border:0;display:block}
+.phres{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,rgba(255,255,255,.35) 50%);touch-action:none}
 </style>
 </head>
 <body>
@@ -225,6 +236,7 @@ button{font-family:inherit}
       <button class="link" id="favfilt" type="button">☆ Favoriten</button>
       <button class="link" id="soundbtn" type="button">🔊</button>
       <button class="link" id="themebtn" type="button">☀️</button>
+      <button class="link" id="phbtn" type="button">🔞 Pornhub</button>
       <button class="link" id="reset">Neu starten</button>
     </div>
   </section>
@@ -237,6 +249,21 @@ button{font-family:inherit}
       <div class="log" id="log"></div>
       <button class="tclose" id="lclose" type="button" style="margin-top:14px">Schließen</button>
     </div>
+  </div>
+
+  <!-- Pornhub-Fenster: verschiebbar, größenänderbar, andockbar -->
+  <div class="phwin" id="phwin" hidden>
+    <div class="phbar" id="phbar">
+      <span class="phtitle">Pornhub</span>
+      <input type="text" class="phurl" id="phurl" value="https://www.pornhub.com/" spellcheck="false" aria-label="Adresse">
+      <button type="button" class="phb" id="phsnap" title="Andocken">⤢</button>
+      <button type="button" class="phb" id="phreload" title="Neu laden">⟳</button>
+      <button type="button" class="phb" id="phclose" title="Schließen">✕</button>
+    </div>
+    <div class="phbody">
+      <iframe id="phframe" src="about:blank" allowfullscreen referrerpolicy="no-referrer" title="Pornhub"></iframe>
+    </div>
+    <div class="phres" id="phres" aria-hidden="true"></div>
   </div>
 
   <div class="toast" id="toast" hidden><small>Stufe</small><b id="toastn"></b><span id="toastname"></span></div>
@@ -980,6 +1007,7 @@ function render(t,kind,c){
   $('k').textContent=k==='truth'?'Wahrheit · '+LEVELS[l]:k==='pun'?'Bestrafung · Nr. '+S.pun:k==='fin'?'Finale':k==='start'||k==='none'?'':'Pflicht · '+LEVELS[l];
   $('k').className='k'+(k==='truth'?' truth':k==='pun'?' pun':k==='fin'?' fin':'');
   $('txt').textContent=S.lastTxt||'';
+  phSync();
 }
 function present(k,l,text){S.lastK=k;S.lastL=l;S.lastTxt=text;save();render(null);buzz(k==='pun'?[80,60,160]:k==='fin'?[120,80,220]:20);}
 let page2=false;
@@ -1043,7 +1071,8 @@ function buildS(){
   b.rock=!!cB.rock;b.clo={hose:!!cB.hose,rock:gb==='f'&&!!cB.rock,top:!!cB.top,bra:gb==='f'&&!!cB.bra,under:!!cB.under,socks:!!cB.socks};
   const feat={};FEATS.forEach(([id])=>feat[id]=document.querySelector(`[data-feat="${id}"]`).classList.contains('on'));
   return S={p:[a,b],level:0,cnt:0,turn:0,only:$('onlyc').checked,feat:feat,ar:1,pun:0,tone:0,lastK:'start',lastL:0,lastTxt:'Wahrheit oder Pflicht?',log:[],final:0,auto:true,tts:'aus',started:Date.now(),
-    stat:{dare:0,truth:0},voice:'',ratings:{},favorites:{},favOnly:false,sound:true,theme:'dark',lastTaskIdx:-1};
+    stat:{dare:0,truth:0},voice:'',ratings:{},favorites:{},favOnly:false,sound:true,theme:'dark',lastTaskIdx:-1,
+    ph:{on:false,x:null,y:null,w:320,h:240,url:'https://www.pornhub.com/'}};
 }
 $('go').addEventListener('click',()=>{
   buildS();recent=[];save();screen();render(null);keepAwake();
@@ -1061,7 +1090,8 @@ if(S){setAr(S.ar==null?1:S.ar);S.pun=S.pun||0;S.only=!!S.only;S.log=S.log||[];S.
   FEATS.forEach(([id])=>{if(!(id in S.feat))S.feat[id]=false;});
   delete S.cnc;delete S.paused;delete S.after;
   if(S.lastK==='safeword'){S.final=0;S.lastK='start';S.lastL=0;S.lastTxt='Wahrheit oder Pflicht?';S.log=(S.log||[]).filter(e=>e.kind!=='safeword');}
-  S.ratings=S.ratings||{};S.favorites=S.favorites||{};S.favOnly=!!S.favOnly;S.sound=S.sound!==false;S.theme=S.theme||'dark';S.lastTaskIdx=S.lastTaskIdx||-1;}
+  S.ratings=S.ratings||{};S.favorites=S.favorites||{};S.favOnly=!!S.favOnly;S.sound=S.sound!==false;S.theme=S.theme||'dark';S.lastTaskIdx=S.lastTaskIdx||-1;
+  S.ph=S.ph||{};if(S.ph.on==null)S.ph.on=false;if(S.ph.url==null)S.ph.url='https://www.pornhub.com/';if(S.ph.w==null)S.ph.w=320;if(S.ph.h==null)S.ph.h=240;if(S.ph.x==null)S.ph.x=null;if(S.ph.y==null)S.ph.y=null;}
 screen();if(S){render(null);keepAwake();}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
 /* ---------- Erregung, Bestrafung ---------- */
@@ -1250,6 +1280,102 @@ function applyTheme(){
     document.body.dataset.lv=(S&&S.level!=null)?S.level:0;
   }catch(e){}
 }
+
+/* ---------- Pornhub-Fenster: verschiebbar, größenänderbar, andockbar ---------- */
+const PH_HOME='https://www.pornhub.com/';
+const PH_MINW=220, PH_MINH=160;
+let phLoaded=false, phDrag=null, phSnapIdx=0;
+function phState(){
+  if(!S)return null;
+  if(!S.ph)S.ph={};
+  const st=S.ph;
+  if(!st.url)st.url=PH_HOME;
+  if(st.w==null)st.w=320;
+  if(st.h==null)st.h=240;
+  return st;
+}
+function phClamp(){
+  const st=phState();if(!st)return;
+  const el=$('phwin');if(!el)return;
+  const vw=window.innerWidth||360, vh=window.innerHeight||640;
+  st.w=Math.max(PH_MINW,Math.min(st.w||320,Math.max(PH_MINW,vw-16)));
+  st.h=Math.max(PH_MINH,Math.min(st.h||240,Math.max(PH_MINH,vh-16)));
+  if(st.x==null)st.x=vw-st.w-8;
+  if(st.y==null)st.y=vh-st.h-8;
+  st.x=Math.max(0,Math.min(st.x,vw-st.w));
+  st.y=Math.max(0,Math.min(st.y,vh-st.h));
+  el.style.width=st.w+'px';el.style.height=st.h+'px';
+  el.style.left=st.x+'px';el.style.top=st.y+'px';
+}
+function phLoad(){
+  const st=phState();if(!st)return;
+  const f=$('phframe');if(!f)return;
+  if(!phLoaded){phLoaded=true;f.src=st.url||PH_HOME;}
+  const inp=$('phurl');if(inp&&document.activeElement!==inp)inp.value=st.url||PH_HOME;
+}
+function phSync(){
+  const el=$('phwin');if(!el)return;
+  const on=!!(S&&S.ph&&S.ph.on);
+  el.hidden=!on;
+  const btn=$('phbtn');if(btn){btn.classList.toggle('on',on);btn.textContent=on?'🔞 Pornhub an':'🔞 Pornhub';}
+  if(on){phLoad();phClamp();}
+}
+function phOpen(v){
+  const st=phState();if(!st)return;
+  st.on=!!v;save();phSync();
+}
+function phSetUrl(){
+  const st=phState();if(!st)return;
+  const inp=$('phurl');
+  let u=(inp?inp.value:'').trim()||PH_HOME;
+  if(!/^https?:\/\//i.test(u))u='https://'+u;
+  st.url=u;if(inp)inp.value=u;
+  $('phframe').src=u;phLoaded=true;save();
+}
+$('phbtn').addEventListener('click',()=>{if(!S)return;const st=phState();phOpen(!st.on);});
+$('phclose').addEventListener('click',()=>phOpen(false));
+$('phreload').addEventListener('click',()=>{const st=phState();if(st)$('phframe').src=st.url||PH_HOME;});
+$('phurl').addEventListener('change',phSetUrl);
+$('phurl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();phSetUrl();$('phurl').blur();}});
+$('phsnap').addEventListener('click',()=>{
+  const st=phState();if(!st)return;
+  const vw=window.innerWidth||360, vh=window.innerHeight||640, m=8;
+  const spots=[[m,m],[vw-st.w-m,m],[m,vh-st.h-m],[vw-st.w-m,vh-st.h-m],[Math.round((vw-st.w)/2),Math.round((vh-st.h)/2)]];
+  const p=spots[phSnapIdx%spots.length];phSnapIdx++;
+  st.x=p[0];st.y=p[1];phClamp();save();
+});
+$('phbar').addEventListener('pointerdown',e=>{
+  if(e.target.closest('button,input'))return;
+  if(!S||!S.ph||!S.ph.on)return;
+  const st=phState();
+  phDrag={mode:'move',px:e.clientX,py:e.clientY,x:st.x,y:st.y};
+  e.preventDefault();
+  try{e.currentTarget.setPointerCapture(e.pointerId);}catch(_){}
+});
+$('phres').addEventListener('pointerdown',e=>{
+  if(!S||!S.ph||!S.ph.on)return;
+  const st=phState();
+  phDrag={mode:'size',px:e.clientX,py:e.clientY,x:st.x,y:st.y,w:st.w,h:st.h};
+  e.preventDefault();
+  try{e.currentTarget.setPointerCapture(e.pointerId);}catch(_){}
+});
+window.addEventListener('pointermove',e=>{
+  if(!phDrag)return;
+  const st=phState();if(!st)return;
+  const vw=window.innerWidth||360, vh=window.innerHeight||640;
+  if(phDrag.mode==='move'){
+    st.x=Math.max(0,Math.min(phDrag.x+e.clientX-phDrag.px,vw-st.w));
+    st.y=Math.max(0,Math.min(phDrag.y+e.clientY-phDrag.py,vh-st.h));
+  }else{
+    st.w=Math.max(PH_MINW,Math.min(phDrag.w+e.clientX-phDrag.px,vw-phDrag.x));
+    st.h=Math.max(PH_MINH,Math.min(phDrag.h+e.clientY-phDrag.py,vh-phDrag.y));
+  }
+  phClamp();
+});
+const phEndDrag=()=>{if(phDrag){phDrag=null;save();}};
+window.addEventListener('pointerup',phEndDrag);
+window.addEventListener('pointercancel',phEndDrag);
+window.addEventListener('resize',()=>{if(S&&S.ph&&S.ph.on)phClamp();});
 
 /* ---------- Finale-Varianten ---------- */
 const FINALES=[
