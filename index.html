@@ -664,12 +664,17 @@ function choose(kind){
   // 'bondage', 'nc' und 'neko' bringen ihre Rollen mit. Nur Aufgaben ganz ohne Feature brauchen 'dom'.
   const ok=t=>t.k===kind&&t.l<=S.level&&featOk(t)&&(!t.ro||S.feat.dom||t.f.length>0)&&(!t.need||t.need(c))
     &&!(fin(t)&&S.ar<1);
-  let pool=TASKS.filter(t=>ok(t)&&!recent.includes(t));
-  if(S.favOnly)pool=pool.filter(t=>(S.favorites||{})[TASKS.indexOf(t)]);
-  if(!pool.length){recent=recent.filter(t=>t.k!==kind);pool=TASKS.filter(ok);if(S.favOnly)pool=pool.filter(t=>(S.favorites||{})[TASKS.indexOf(t)]);}
+  const favOk=t=>!S.favOnly||!!(S.favorites||{})[TASKS.indexOf(t)];
+  const rate=t=>(S.ratings||{})[TASKS.indexOf(t)]||0;
+  let pool=TASKS.filter(t=>ok(t)&&favOk(t)&&!recent.includes(t));
+  if(!pool.length){recent=recent.filter(t=>t.k!==kind);pool=TASKS.filter(t=>ok(t)&&favOk(t));}
+  // Abgelehnte Aufgaben überspringen, solange es Alternativen gibt.
+  const good=pool.filter(t=>rate(t)>=0);
+  if(good.length)pool=good;
+  else{const fresh=TASKS.filter(t=>ok(t)&&favOk(t)&&rate(t)>=0);if(fresh.length)pool=fresh;}
   if(!pool.length)return null;
-  // Bewertung: gut bewertete Aufgaben öfter, schlecht bewertete seltener.
-  const rateWeight=t=>{const r=(S.ratings||{})[TASKS.indexOf(t)]||0;return r>0?2:r<0?0.3:1;};
+  // Gemochte Aufgaben bevorzugen, abgelehnte nur als Notlösung.
+  const rateWeight=t=>{const r=rate(t);return r>0?4:r<0?0.1:1;};
   // Nah am Kommen: Abschluss- und Edging-Aufgaben werden deutlich wahrscheinlicher.
   const w=t=>(t.l===S.level?4:1)*((S.ar>=2&&(fin(t)||t.f.includes('edge')||t.hold))?3:1)*rateWeight(t);
   let sum=0;const acc=pool.map(t=>sum+=w(t));
