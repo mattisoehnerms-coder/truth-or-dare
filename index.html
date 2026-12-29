@@ -1524,12 +1524,17 @@ function phSearch(){
   const inp=$('phurl');if(inp)inp.value=u;
   phSave();phLoad(true);
 }
+function phStopFrame(){
+  const f=$('phframe');
+  if(f&&phCurSrc){phCurSrc='';f.src='about:blank';}
+}
 function phSync(){
   const el=$('phwin');if(!el)return;
   const on=!!phState().on;
   el.hidden=!on;
   const btn=$('phbtn');if(btn){btn.classList.toggle('on',on);btn.textContent=on?'🔞 Pornhub an':'🔞 Pornhub';}
   if(on){phLoad(false);phClamp();}
+  else phStopFrame();
 }
 function phOpen(v){
   const st=phState();if(!st)return;
