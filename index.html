@@ -147,6 +147,9 @@ button{font-family:inherit}
 .phwin .phurl{flex:1;min-width:0;width:auto;font-size:.7rem;padding:5px 6px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--fg)}
 .phb{width:26px;height:26px;flex:none;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--fg);font-size:.8rem;line-height:1;padding:0;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center}
 .phb:hover{border-color:var(--hot)}
+.phsearch{display:flex;gap:4px;padding:6px;background:rgba(255,255,255,.04);border-bottom:1px solid var(--line);flex:0 0 auto}
+.phsearch input{flex:1;min-width:0;font-size:.72rem;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--fg)}
+.phsearch button{flex:none;border:1px solid var(--hot);background:rgba(255,255,255,.06);color:var(--fg);border-radius:8px;font-size:.72rem;padding:5px 10px;cursor:pointer}
 .phbody{flex:1;min-height:0;background:#000;position:relative}
 .phbody iframe{width:100%;height:100%;border:0;display:block}
 .phnote{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center;font-size:.72rem;line-height:1.35;color:#e9e3f8;background:#120b24}
@@ -263,6 +266,10 @@ button{font-family:inherit}
       <button type="button" class="phb" id="phsnap" title="Andocken">⤢</button>
       <button type="button" class="phb" id="phreload" title="Neu laden">⟳</button>
       <button type="button" class="phb" id="phclose" title="Schließen">✕</button>
+    </div>
+    <div class="phsearch">
+      <input type="search" id="phq" placeholder="Auf Pornhub suchen…" spellcheck="false" aria-label="Suche auf Pornhub" enterkeyhint="search">
+      <button type="button" id="phgo">Suchen</button>
     </div>
     <div class="phbody">
       <iframe id="phframe" src="about:blank" allowfullscreen referrerpolicy="no-referrer" title="Pornhub"></iframe>
@@ -1369,13 +1376,27 @@ function phLoad(force){
   }
   if(force||phCurSrc!==emb){phCurSrc=emb;f.src=emb;}
 }
-function phExt(){
+function phOpenWin(u){
   const st=phState();if(!st)return;
   const vw=window.innerWidth||1024, vh=window.innerHeight||768;
   const w=Math.max(360,Math.min(Math.max(st.w||420,420),vw)), h=Math.max(320,Math.min(Math.max(st.h||600,600),vh));
   const l=Math.max(0,(vw-w)>>1), t=Math.max(0,(vh-h)>>1);
-  try{phWin=window.open(phNorm(st.url||PH_HOME),'phpop','width='+w+',height='+h+',left='+l+',top='+t);}catch(e){phWin=null;}
+  try{phWin=window.open(u,'phpop','width='+w+',height='+h+',left='+l+',top='+t);}catch(e){phWin=null;}
   if(phWin)try{phWin.focus();}catch(e){}
+}
+function phExt(){
+  const st=phState();if(!st)return;
+  phOpenWin(phNorm(st.url||PH_HOME));
+}
+function phSearch(){
+  const st=phState();if(!st)return;
+  const q=$('phq'), qv=(q?q.value:'').trim();
+  if(!qv){if(q)q.focus();return;}
+  const u='https://www.pornhub.org/video/search?search='+encodeURIComponent(qv);
+  st.url=u;
+  const inp=$('phurl');if(inp)inp.value=u;
+  phSave();phLoad(false);
+  phOpenWin(u);
 }
 function phCloseExt(){try{if(phWin&&!phWin.closed)phWin.close();}catch(e){}phWin=null;}
 function phSync(){
@@ -1405,6 +1426,8 @@ $('phbtn').addEventListener('click',()=>{
   }else{phOpen(false);phCloseExt();}
 });
 $('phclose').addEventListener('click',()=>{phOpen(false);phCloseExt();});
+$('phgo').addEventListener('click',phSearch);
+$('phq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();phSearch();}});
 $('phreload').addEventListener('click',()=>{const st=phState();if(!st)return;phLoad(true);const raw=phNorm(st.url||PH_HOME);if(phEmbedUrl(raw)===raw&&phBlocked(raw))phExt();});
 $('phurl').addEventListener('change',phSetUrl);
 $('phurl').addEventListener('keydown',e=>{
