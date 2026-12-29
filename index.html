@@ -1384,10 +1384,6 @@ function phOpenWin(u){
   try{phWin=window.open(u,'phpop','width='+w+',height='+h+',left='+l+',top='+t);}catch(e){phWin=null;}
   if(phWin)try{phWin.focus();}catch(e){}
 }
-function phExt(){
-  const st=phState();if(!st)return;
-  phOpenWin(phNorm(st.url||PH_HOME));
-}
 function phSearch(){
   const st=phState();if(!st)return;
   const q=$('phq'), qv=(q?q.value:'').trim();
@@ -1419,21 +1415,16 @@ function phSetUrl(){
 }
 $('phbtn').addEventListener('click',()=>{
   const st=phState();
-  if(!st.on){
-    phOpen(true);
-    const raw=phNorm(st.url||PH_HOME);
-    if(phEmbedUrl(raw)===raw&&phBlocked(raw))phExt();
-  }else{phOpen(false);phCloseExt();}
+  if(!st.on)phOpen(true);else{phOpen(false);phCloseExt();}
 });
 $('phclose').addEventListener('click',()=>{phOpen(false);phCloseExt();});
 $('phgo').addEventListener('click',phSearch);
 $('phq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();phSearch();}});
-$('phreload').addEventListener('click',()=>{const st=phState();if(!st)return;phLoad(true);const raw=phNorm(st.url||PH_HOME);if(phEmbedUrl(raw)===raw&&phBlocked(raw))phExt();});
+$('phreload').addEventListener('click',()=>{const st=phState();if(!st)return;phLoad(true);});
 $('phurl').addEventListener('change',phSetUrl);
 $('phurl').addEventListener('keydown',e=>{
   if(e.key==='Enter'){
     e.preventDefault();phSetUrl();$('phurl').blur();
-    const st=phState();if(st){const raw=phNorm(st.url||PH_HOME);if(phEmbedUrl(raw)===raw&&phBlocked(raw))phExt();}
   }
 });
 $('phsnap').addEventListener('click',()=>{
