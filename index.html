@@ -1401,21 +1401,48 @@ function phParseHtml(html){
   try{doc=new DOMParser().parseFromString(String(html),'text/html');}catch(e){return [];}
   return phParseItems(Array.from(doc.querySelectorAll('li.pcVideoListItem')).map(li=>li.outerHTML));
 }
-function phFetchResults(surl){
-  let q='';try{q=(new URL(surl).searchParams.get('search')||'').trim();}catch(e){}
-  const local='/ph-proxy/video/search'+(q?('?search='+encodeURIComponent(q)):'');
-  return fetch(local).then(r=>{if(!r.ok)throw new Error('local '+r.status);return r.text();}).then(html=>{
+let phLocal=false;
+try{phLocal=localStorage.getItem('tod-ph-local')==='1';}catch(e){}
+function phFetchLocal(q){
+  return new Promise((res,rej)=>{
+    const ctl=new AbortController();
+    const to=setTimeout(()=>{try{ctl.abort();}catch(e){}rej(new Error('timeout'));},8000);
+    fetch('http://127.0.0.1:8766/search?search='+encodeURIComponent(q),{signal:ctl.signal,cache:'no-store'}).then(r=>{
+      if(!r.ok)throw new Error('local '+r.status);
+      return r.text();
+    }).then(html=>{
+      const items=phParseHtml(html);
+      if(!items.length)throw new Error('leer');
+      clearTimeout(to);res(items);
+    }).catch(e=>{clearTimeout(to);rej(e);});
+  });
+}
+function phFetchProxy(q){
+  return fetch('/ph-proxy/video/search'+(q?('?search='+encodeURIComponent(q)):'')).then(r=>{
+    if(!r.ok)throw new Error('proxy '+r.status);
+    return r.text();
+  }).then(html=>{
     const items=phParseHtml(html);
     if(!items.length)throw new Error('leer');
     return items;
-  }).catch(()=>{
-    const api='https://api.microlink.io/?url='+encodeURIComponent(surl)+'&meta=false&data.items.selectorAll='+encodeURIComponent('li.pcVideoListItem')+'&data.items.type=html';
-    return fetch(api).then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.json();}).then(j=>{
-      const arr=j&&j.data&&Array.isArray(j.data.items)?j.data.items:[];
-      if(!arr.length)throw new Error('leer');
-      return phParseItems(arr);
-    });
   });
+}
+function phFetchMicro(surl){
+  const api='https://api.microlink.io/?url='+encodeURIComponent(surl)+'&meta=false&data.items.selectorAll='+encodeURIComponent('li.pcVideoListItem')+'&data.items.type=html';
+  return fetch(api).then(r=>{if(!r.ok)throw new Error('micro '+r.status);return r.json();}).then(j=>{
+    const arr=j&&j.data&&Array.isArray(j.data.items)?j.data.items:[];
+    if(!arr.length)throw new Error('leer');
+    return phParseItems(arr);
+  });
+}
+function phFetchResults(surl){
+  let q='';try{q=(new URL(surl).searchParams.get('search')||'').trim();}catch(e){}
+  const localOk=items=>{phLocal=true;try{localStorage.setItem('tod-ph-local','1');}catch(e){}return items;};
+  const local=()=>phFetchLocal(q).then(localOk);
+  const chain=phLocal
+    ?local().catch(()=>{phLocal=false;try{localStorage.removeItem('tod-ph-local');}catch(e){}return phFetchProxy(q).catch(()=>phFetchMicro(surl));})
+    :phFetchProxy(q).catch(()=>phFetchMicro(surl)).catch(()=>local());
+  return chain;
 }
 function phRenderList(items,q){
   const list=$('phlist');if(!list)return;
@@ -1455,7 +1482,9 @@ function phRunSearch(surl,force){
   }).catch(()=>{
     const st=phState();if(!st||st.url!==surl)return;
     phPending='';list.innerHTML='';
-    const e=document.createElement('div');e.className='phmsg';e.textContent='Suche fehlgeschlagen. Warte eine Minute und versuche es nochmal.';list.appendChild(e);
+    const e=document.createElement('div');e.className='phmsg';
+    e.textContent='Suche fehlgeschlagen. Starte proxy.bat auf dem PC und erlaube Chrome den Zugriff auf das lokale Netzwerk. Sonst warte auf das Tageslimit des Suchdienstes.';
+    list.appendChild(e);
   });
 }
 function phLoad(force){
