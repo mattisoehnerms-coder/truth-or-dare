@@ -164,6 +164,15 @@ button{font-family:inherit}
 .phitem .d{font-size:.65rem;color:#bdb4d8;margin-top:2px}
 .phmsg{font-size:.74rem;color:#d9d2ea;text-align:center;padding:16px 10px;line-height:1.4}
 .phres{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,rgba(255,255,255,.35) 50%);touch-action:none}
+/* Panik-Knopf */
+.panicbtn{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:70;display:flex;align-items:center;gap:6px;padding:9px 13px;border-radius:999px;border:1px solid rgba(255,90,90,.55);background:rgba(28,10,14,.82);color:#ffb8b8;font-size:.72rem;font-weight:700;letter-spacing:.04em;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 4px 18px rgba(0,0,0,.4)}
+.panicbtn:hover{border-color:#ff6b6b;color:#fff}
+.panicbtn i{width:9px;height:9px;border-radius:2px;background:#ff4d4d;flex:none}
+.panicov{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:#0d1117;color:#c9d1d9}
+.panicov b{font-size:1.25rem;font-weight:600;color:#e6edf3}
+.panicov span{font-size:.86rem;color:#8b949e;line-height:1.45;max-width:300px}
+.panicov button{margin-top:8px;border:1px solid #30363d;background:#161b22;color:#c9d1d9;border-radius:10px;font-size:.9rem;padding:10px 22px;cursor:pointer}
+.panicov button:hover{border-color:#58a6ff}
 </style>
 </head>
 <body>
@@ -290,6 +299,13 @@ button{font-family:inherit}
       <div class="phlist" id="phlist" hidden></div>
     </div>
     <div class="phres" id="phres" aria-hidden="true"></div>
+  </div>
+
+  <button type="button" class="panicbtn" id="panicbtn" title="Panik (Esc): alles sofort stoppen" aria-label="Panik: alles sofort stoppen"><i></i>Panik</button>
+  <div class="panicov" id="panicov" hidden>
+    <b>Alles gestoppt.</b>
+    <span>Der Ton ist aus und nichts läuft weiter. Drücke Esc oder „Weiter“.</span>
+    <button type="button" id="panicresume">Weiter</button>
   </div>
 
   <div class="toast" id="toast" hidden><small>Stufe</small><b id="toastn"></b><span id="toastname"></span></div>
@@ -1606,6 +1622,40 @@ const phEndDrag=()=>{if(phDrag){phDrag=null;phSave();}};
 window.addEventListener('pointerup',phEndDrag);
 window.addEventListener('pointercancel',phEndDrag);
 window.addEventListener('resize',()=>{if(S&&S.ph&&S.ph.on)phClamp();});
+
+/* ---------- Panik-Knopf ---------- */
+let panicOn=false, panicTitle='';
+function panic(){
+  if(panicOn)return;
+  panicOn=true;
+  try{if('speechSynthesis' in window)speechSynthesis.cancel();}catch(e){}
+  try{if(navigator.vibrate)navigator.vibrate(0);}catch(e){}
+  try{
+    const st=phState();
+    if(st&&st.on){st.on=false;if(!S){phTmp.on=false;}phSave();}
+    phSync();
+  }catch(e){}
+  const lov=$('lov');if(lov)lov.hidden=true;
+  const t=$('toast');if(t){t.hidden=true;t.classList.remove('show');}
+  if(!panicTitle)panicTitle=document.title;
+  document.title='Neue Registerkarte';
+  $('panicov').hidden=false;
+  try{$('panicresume').focus();}catch(e){}
+}
+function panicOff(){
+  if(!panicOn)return;
+  panicOn=false;
+  $('panicov').hidden=true;
+  document.title=panicTitle||document.title;
+}
+$('panicbtn').addEventListener('click',panic);
+$('panicresume').addEventListener('click',panicOff);
+window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(panicOn){panicOff();}else{panic();}
+    e.preventDefault();
+  }
+});
 
 /* ---------- Finale-Varianten ---------- */
 const FINALES=[
