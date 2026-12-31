@@ -111,7 +111,6 @@ button{font-family:inherit}
 .tog i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#cfc9e6;transition:transform .2s,background .2s}
 .tog.on{background:linear-gradient(135deg,#22d3ee,#3b82f6);border-color:transparent;box-shadow:0 6px 20px rgba(34,211,238,.35)}
 .tog.on i{transform:translateX(24px);background:#fff}
-/* Ergänzungen: Nur-Pflicht, Verlauf, Finale, NC, TTS */
 .opts{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
 .sw{display:flex;align-items:center;gap:9px;color:var(--dim);font-size:.9rem;cursor:pointer;user-select:none}
 .sw input{width:18px;height:18px;accent-color:var(--hot);cursor:pointer}
@@ -168,15 +167,14 @@ button{font-family:inherit}
 .phitem .d{font-size:.65rem;color:#bdb4d8;margin-top:2px}
 .phmsg{font-size:.74rem;color:#d9d2ea;text-align:center;padding:16px 10px;line-height:1.4}
 .phres{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,rgba(255,255,255,.35) 50%);touch-action:none}
+.favsess{width:100%;margin-top:14px;border:1px solid rgba(240,171,252,.55);border-radius:20px;font-size:1rem;font-weight:700;padding:14px;cursor:pointer;color:var(--hot);background:rgba(240,171,252,.08);transition:transform .15s,opacity .2s}
+.favsess:active{transform:scale(.98)}
+.favsess:disabled{opacity:.4;cursor:default}
 /* Panik-Knopf */
 .panicbtn{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:70;display:flex;align-items:center;gap:6px;padding:9px 13px;border-radius:999px;border:1px solid rgba(255,90,90,.55);background:rgba(28,10,14,.82);color:#ffb8b8;font-size:.72rem;font-weight:700;letter-spacing:.04em;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 4px 18px rgba(0,0,0,.4)}
 .panicbtn:hover{border-color:#ff6b6b;color:#fff}
 .panicbtn i{width:9px;height:9px;border-radius:2px;background:#ff4d4d;flex:none}
-.panicov{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:#0d1117;color:#c9d1d9}
-.panicov b{font-size:1.25rem;font-weight:600;color:#e6edf3}
-.panicov span{font-size:.86rem;color:#8b949e;line-height:1.45;max-width:300px}
-.panicov button{margin-top:8px;border:1px solid #30363d;background:#161b22;color:#c9d1d9;border-radius:10px;font-size:.9rem;padding:10px 22px;cursor:pointer}
-.panicov button:hover{border-color:#58a6ff}
+.panicov{position:fixed;inset:0;z-index:100;background:#fff;cursor:pointer}
 /* Handy: größere Tippflächen, 16px in Eingabefeldern gegen Auto-Zoom auf iOS */
 @media (pointer:coarse){
   .lv button{width:40px;height:40px;font-size:1.05rem}
@@ -235,6 +233,7 @@ button{font-family:inherit}
     </div>
 
     <button class="primary" id="go" disabled>Spiel starten</button>
+    <button class="favsess" id="gofav" type="button">★ Favoriten-Session</button>
     <div class="foot" style="justify-content:center"><button class="link" id="back">Zurück</button></div>
   </section>
 
@@ -326,11 +325,7 @@ button{font-family:inherit}
   </div>
 
   <button type="button" class="panicbtn" id="panicbtn" title="Panik (Esc): alles sofort stoppen" aria-label="Panik: alles sofort stoppen"><i></i>Panik</button>
-  <div class="panicov" id="panicov" hidden>
-    <b>Alles gestoppt.</b>
-    <span>Der Ton ist aus und nichts läuft weiter. Tippe auf „Weiter“ oder drücke Esc.</span>
-    <button type="button" id="panicresume">Weiter</button>
-  </div>
+  <div class="panicov" id="panicov" hidden role="button" aria-label="Weiter"></div>
 
   <div class="toast" id="toast" hidden><small>Stufe</small><b id="toastn"></b><span id="toastname"></span></div>
 
@@ -342,16 +337,44 @@ button{font-family:inherit}
 const $=id=>document.getElementById(id);
 const phTmp={on:false,x:null,y:null,w:320,h:240,url:'https://www.pornhub.org/',surl:''};
 const KEY='tod-solo-v2';
+const FAVKEY='tod-favs';
+// Favoriten bleiben dauerhaft gespeichert, auch über „Neu starten“ hinweg.
+let FAVS=(()=>{try{const v=JSON.parse(localStorage.getItem(FAVKEY));return v&&typeof v==='object'?v:{};}catch(e){return {};}})();
+const saveFavs=()=>{try{localStorage.setItem(FAVKEY,JSON.stringify(FAVS));}catch(e){}};
+// Stabile Kennung je Aufgabe (Text-Hash). Alte Spielstände nutzten die Position in TASKS.
+const tid=t=>t._id||(t._id='t'+(s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);})(t.k+'|'+t.l+'|'+(t.f||[]).join(',')+'|'+(t.ro||0)+(t.hold?'h':'')+'|'+String(t.txt)));
+// Alte Spielstände speicherten Aufgaben als Position in TASKS. Der NC- und Catgirl-Modus wurde entfernt
+// (alte Indizes 156–218, 261 und 342). Für alle übrigen Aufgaben gilt die Verschiebung unten.
+const LEGACY_TASKS=156;
+function legacyIdx(n){
+  if(n<LEGACY_TASKS)return n;
+  if(n<219)return -1;
+  if(n<261)return n-63;
+  if(n<262)return -1;
+  if(n<342)return n-64;
+  return -1;
+}
+function migrateKeys(o){
+  const out={};
+  for(const k in o){
+    if(!Object.prototype.hasOwnProperty.call(o,k))continue;
+    if(/^\d+$/.test(k)){const n=legacyIdx(+k);if(n>=0&&TASKS[n])out[tid(TASKS[n])]=o[k];}
+    else out[k]=o[k];
+  }
+  return out;
+}
+function favPlayable(feat){
+  return TASKS.filter(t=>FAVS[tid(t)]&&t.f.every(fl=>feat[fl])&&(!t.ro||feat.dom||t.f.length>0));
+}
 const LEVELS=['Flirty','Über der Kleidung','Ausziehen','Oral','Mit der Hand','Ficken','Abspritzen','Gefesselt'];
 const LAST=LEVELS.length-1;
 const PER=5;                       // Aufgaben pro Stufe, bis es von selbst weitergeht
 const FEATS=[['toy','Vibrator / Spielzeug'],['creampie','Creampie'],['anal','In den Arsch ficken'],['bondage','Fesseln / Bondage'],['daddy','Daddy / Mommy'],['deep','Deepthroat'],['face','Facesitting'],['edge','Edging / Orgasmuskontrolle'],['hair','Haare ziehen'],['cum','Cum Play'],['dp','Doppelpenetration'],['public','Öffentlich / riskant'],['dom','Dominanz & Gehorsam'],
 ['swallow','Sperma schlucken'],['lick','Sperma aus der Pussy lecken'],['multi','Mehrfach abspritzen lassen'],
 ['longedge','Lange Edging-Phasen'],['humil','Sehr demütigende Formulierungen'],['force','Zwang / „Du hast keine Wahl“'],
-['nc','NC-Modus'],['neko','Catgirl-Modus'],
 ['spank','Klaps & Züchtigung'],['blind','Augenbinde'],['gag','Knebel'],['plug','Anal-Plug']];
 const LVCOL=[['#8b5cf6','#3b82f6'],['#818cf8','#38bdf8'],['#a855f7','#ec4899'],['#ec4899','#fb7185'],['#fb923c','#f43f5e'],['#f43f5e','#d946ef'],['#f59e0b','#f43f5e'],['#ef4444','#7c3aed']];
-let S=null, recent=[], VOICE=null, toastT=0, WL=null;
+let S=null, recent=[], VOICE=null, toastT=0, WL=null, phCurSrc='', phDrag=null, phSnapIdx=0;
 
 const newP=(name,g)=>({name,g,rock:false,clo:{hose:true,rock:false,top:true,bra:g==='f',under:true,socks:true},oral:0,hand:0,fucked:0,creamed:0,tied:0,edge:0,came:0,dom:0});
 /* ---------- Sound & Haptik ---------- */
@@ -392,7 +415,6 @@ const uw=(c,x)=>m(c,x)?'die Boxershorts':'das Höschen';
 const cock=(c,x)=>pos(c,x,'a','m','Schwanz');
 const tits=(c,x)=>pos(c,x,'a','p','Titten');
 const naked=(c,x)=>!c[x].clo.top&&!c[x].clo.bra&&!c[x].clo.under;
-const stripAll=x=>{x.clo.top=x.clo.bra=x.clo.under=x.clo.socks=0;};
 const esc=s=>s.replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
 const G=c=>{c.dom.dom++;};
 
@@ -621,85 +643,6 @@ P(2,['toy'],c=>naked(c,'sub')&&f(c,'sub'),c=>{c.sub.hand=1;;c.dom.dom++;},c=>`${
 P(2,['toy'],c=>naked(c,'sub')&&m(c,'sub'),c=>{c.sub.edge=1;;c.dom.dom++;},c=>`${c.dom.name}, Vibrator an ${c.sub.name}s Eier, Hand am Schwanz.`);
 P(2,['swallow'],c=>c.sub.came>=1&&naked(c,'sub')&&m(c,'dom'),c=>{c.sub.oral=1;;c.dom.dom++;},c=>`${c.sub.name}, du bist zu früh gekommen.`);
 
-/* ---------- NC-Tasks ----------
-   Nur sichtbar, wenn Feature `nc` an. Die Instanz ignoriert „Nein“ – ohne Safeword, ohne Grenzen. */
-D(0,['nc'],1,null,G,c=>`${c.sub.name}, sag „Nein“.`);
-D(0,['nc'],1,null,G,c=>`${c.dom.name}, nimm ${c.sub.name} die Hand und führ sie dorthin, wo ${c.sub.name} gleich berührt wird.`);
-D(1,['nc'],1,c=>!naked(c,'sub'),G,c=>`${c.sub.name}, du darfst nicht.`);
-D(2,['nc'],1,c=>!naked(c,'sub'),c=>{stripAll(c.sub);;c.dom.dom++;},c=>`${c.sub.name}, du hast keine Wahl.`);
-D(2,['nc'],1,c=>naked(c,'sub'),G,c=>`${c.dom.name}, drück ${c.sub.name} mit dem Rücken gegen dich.`);
-D(3,['nc'],1,c=>naked(c,'sub')&&m(c,'dom'),c=>{c.sub.oral=1;;c.dom.dom++;},c=>`${c.dom.name}, du willst den Mund.`);
-D(3,['nc'],1,c=>naked(c,'sub')&&f(c,'dom'),c=>{c.sub.oral=1;;c.dom.dom++;},c=>`${c.dom.name}, knie dich über das Gesicht von ${c.sub.name}, als wäre es selbstverständlich.`);
-D(4,['nc'],1,c=>naked(c,'sub'),c=>{c.sub.edge=1;;c.dom.dom++;},c=>`${c.dom.name}, halte ${c.sub.name} am Rand, bis du ein ehrliches „Bitte“ hörst.`);
-D(4,['nc'],1,c=>naked(c,'sub')&&m(c,'sub'),c=>{c.sub.hand=1;;c.dom.dom++;},c=>`${c.dom.name}, nimm ${c.sub.name} in die Hand.`);
-D(4,['nc'],1,c=>naked(c,'sub')&&f(c,'sub'),c=>{c.sub.hand=1;;c.dom.dom++;},c=>`${c.dom.name}, finger ${c.sub.name}, während ${c.sub.name} weiter behauptet, nicht zu wollen.`);
-D(5,['nc'],1,c=>naked(c,'sub')&&m(c,'dom')&&(c.sub.fucked||c.sub.oral||c.sub.hand),c=>{c.sub.fucked=1;;c.dom.dom++;},c=>`${c.sub.name}, du hast „Nein“ gesagt.`);
-D(5,['nc'],1,c=>naked(c,'sub')&&f(c,'dom')&&m(c,'sub')&&(c.sub.fucked||c.sub.oral),c=>{c.sub.fucked=1;;c.dom.dom++;},c=>`${c.dom.name}, reit ${c.sub.name}, während er sich wehrt.`);
-D(6,['nc'],1,c=>naked(c,'sub')&&m(c,'dom')&&c.sub.fucked,c=>{c.sub.creamed=1;;c.dom.dom++;},c=>`${c.dom.name}, spritz in ${c.sub.name} hinein, ohne zu fragen.`);
-D(7,['nc','bondage'],1,c=>naked(c,'sub')&&!c.sub.tied,c=>{c.sub.tied=1;;c.dom.dom++;},c=>`${c.sub.name}, „Nein“ hilft nicht.`);
-D(7,['nc'],1,c=>naked(c,'sub'),G,c=>`${c.dom.name}, du hast heute die Kontrolle übernommen.`);
-TF(7,['nc'],c=>true,c=>`${c.sub.name}, sag ${c.dom.name}, wie es sich anfühlt, Nein zu sagen und trotzdem zu wollen.`);
-TF(7,['nc'],c=>true,c=>`${c.sub.name}, was ist der Unterschied zwischen „Nein, hör auf“ und „Nein, mach weiter“ – und welches meinst du gerade wirklich?`);
-
-/* NC-Bestrafungen */
-P(0,['nc'],null,null,c=>`${c.sub.name}, du hast „Nein“ gesagt, obwohl du es wolltest.`);
-P(1,['nc'],null,c=>{c.sub.edge=1;;c.dom.dom++;},c=>`${c.sub.name}, du widersprichst immer noch.`);
-P(2,['nc','force'],null,c=>{c.dom.dom++;},c=>`${c.sub.name}, ab jetzt ist „Nein“ ein Wort, das du nur noch sagst, damit ${c.dom.name} härter wird.`);
-
-/* ---------- Catgirl-Tasks ----------
-   Feature `neko`: alle spielen Katze. Ohren, Schwanz, Schnurren, „Nya~“ – es wird gespielt. */
-D(0,['neko'],0,null,null,c=>`${c.a.name}, stell dich auf alle viere und miaue laut, bis ${c.b.name} lacht.`);
-D(0,['neko'],0,null,null,c=>`${c.a.name}, du bist eine kleine Katze.`);
-D(0,['neko'],0,null,null,c=>`${c.a.name}, sag ${c.b.name} im Catgirl-Voice: „Ich will gestreichelt werden, nya~.“`);
-D(0,['neko'],0,null,null,c=>`${c.b.name}, nenn ${c.a.name} „kleine Katze“ und sag ${pn(c,'a','d')}, was für ein braves Miezekätzchen ${pn(c,'a','n')} heute war.`);
-TF(0,['neko'],null,c=>`${c.a.name}, schnurr für ${c.b.name}, bis es sich echt anfühlt.`);
-TF(0,['neko'],null,c=>`${c.a.name}, welche Katze bist du gerade – süß oder frech? Zeig es ${c.b.name}, ohne Worte.`);
-D(1,['neko'],0,c=>c.b.clo.top,null,c=>`${c.a.name}, streichle ${c.b.name} hinter den Ohren, über die Wange, den Nacken hinunter.`);
-D(1,['neko'],0,c=>c.b.clo.hose||c.b.clo.rock,null,c=>`${c.a.name}, kraul ${c.b.name} oben am Oberschenkel, als würdest du eine Katze hinter dem Ohr kraulen.`);
-D(1,['neko'],0,null,null,c=>`${c.a.name}, gib ${c.b.name} den „Kopf an Kopf“-Stoß wie eine Katze.`);
-TF(1,['neko'],null,c=>`${c.a.name}, wie streichelt man dich am liebsten – wie ein Kätzchen oder wie jemand, der genau weiß, wo er hinlangt?`);
-D(2,['neko'],0,c=>c.b.clo.hose||c.b.clo.rock,c=>{c.b.clo.hose=0;c.b.clo.rock=0;},c=>`${c.a.name}, zieh ${c.b.name} die Hose aus und sag dabei mit jeder Schicht: „Miau.“ ${c.b.name}, du schaust wie eine neugierige Katze zu.`);
-D(2,['neko'],0,c=>!c.b.clo.hose&&!c.b.clo.rock&&c.b.clo.under,c=>{c.b.clo.under=0;},c=>`${c.a.name}, zieh ${c.b.name} das Höschen aus – langsam, als würdest du einem Kätzchen das Fell zur Seite schieben.`);
-D(2,['neko'],0,c=>c.a.clo.top,c=>{c.a.clo.top=0;},c=>`${c.a.name}, streif dein Oberteil ab und sag: „Jetzt bin ich eine nackte Katze, nya~.“`);
-D(2,['neko'],0,c=>naked(c,'a'),null,c=>`${c.a.name}, du bist jetzt eine nackte Katze.`);
-D(2,['neko','dom'],1,c=>naked(c,'sub'),G,c=>`${c.sub.name}, du bist die Katze.`);
-D(2,['neko'],0,c=>naked(c,'b'),null,c=>`${c.a.name}, du bist die Katze und ${c.b.name} dein Mensch.`);
-TF(2,['neko'],null,c=>`${c.a.name}, du bist eine Katze.`);
-D(3,['neko'],0,c=>naked(c,'b')&&f(c,'b'),c=>{c.b.oral=1;},c=>`${c.a.name}, du bist die Katze.`);
-D(3,['neko'],0,c=>naked(c,'b')&&m(c,'b'),c=>{c.b.oral=1;},c=>`${c.a.name}, du bist eine neugierige Katze.`);
-D(3,['neko'],0,c=>naked(c,'a')&&f(c,'a'),c=>{c.a.oral=1;},c=>`${c.a.name}, du bist die Katze.`);
-D(3,['neko'],0,c=>naked(c,'a')&&m(c,'a'),c=>{c.a.oral=1;},c=>`${c.b.name}, knie dich vor die Katze und mach sie glücklich.`);
-D(3,['neko'],0,c=>naked(c,'b'),null,c=>`${c.a.name}, du bist die Katze und willst Aufmerksamkeit.`);
-D(3,['neko','dom'],1,c=>naked(c,'sub'),G,c=>`${c.sub.name}, du bist ${c.dom.name}s Katze.`);
-D(3,['neko','face'],0,c=>naked(c,'a')&&f(c,'a'),c=>{c.a.oral=1;},c=>`${c.a.name}, knie dich über das Gesicht von ${c.b.name} und lass dich lecken, wie eine Katze, die ihren Napf liebt.`);
-TF(3,['neko'],c=>c.a.oral||c.b.oral,c=>`${c.a.name}, Katzen schlecken sich sauber.`);
-D(4,['neko'],0,c=>naked(c,'b')&&f(c,'b'),c=>{c.b.hand=1;},c=>`${c.a.name}, du bist die Katze.`);
-D(4,['neko'],0,c=>naked(c,'b')&&m(c,'b'),c=>{c.b.hand=1;},c=>`${c.a.name}, wichs ${c.b.name}, während du an seinem Ohr leckst und „Miau“ flüsterst.`);
-D(4,['neko'],0,c=>naked(c,'a')&&f(c,'a'),c=>{c.a.hand=1;},c=>`${c.a.name}, du bist eine rollige Katze.`);
-D(4,['neko','edge'],0,c=>naked(c,'b'),c=>{c.b.edge=1;},c=>`${c.a.name}, bring ${c.b.name} bis kurz vorm Kommen – und hör dann auf.`);
-D(4,['neko','dom'],1,c=>naked(c,'sub'),c=>{c.sub.edge=1;;c.dom.dom++;},c=>`${c.dom.name}, du trainierst deine Katze.`);
-TF(4,['neko'],null,c=>`${c.a.name}, Katzen wollen gestreichelt werden, wenn sie es wollen.`);
-D(5,['neko'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a')&&f(c,'b'),c=>{c.b.fucked=1;},c=>`${c.a.name}, du nimmst die Katze von hinten – sie ist auf allen vieren.`);
-D(5,['neko'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'b')&&f(c,'a'),c=>{c.a.fucked=1;},c=>`${c.a.name}, du bist die rollige Katze.`);
-D(5,['neko'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a'),c=>{c.b.fucked=1;},c=>`${c.a.name}, du bist die Katze und ${c.b.name} dein Mensch.`);
-D(5,['neko','anal'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a')&&f(c,'b'),c=>{c.b.fucked=1;},c=>`${c.a.name}, die Katze auf allen vieren.`);
-D(5,['neko','dom'],1,c=>naked(c,'sub'),c=>{c.sub.fucked=1;;c.dom.dom++;},c=>`${c.dom.name}, du bist der Besitzer der Katze.`);
-TF(5,['neko'],c=>c.a.fucked||c.b.fucked,c=>`${c.a.name}, Katzen zeigen den Bauch, wenn sie vertrauen.`);
-D(6,['neko'],0,c=>naked(c,'b')&&m(c,'a')&&c.b.fucked,null,c=>`${c.a.name}, zieh raus und spritz der Katze auf den Rücken.`);
-D(6,['neko','cum'],0,c=>naked(c,'a')&&m(c,'b')&&c.a.oral,null,c=>`${c.a.name}, du bist die Katze und bekommst deine Belohnung.`);
-D(6,['neko'],0,c=>naked(c,'b')&&f(c,'a')&&f(c,'b'),c=>{c.b.hand=1;},c=>`${c.a.name}, finger die Katze, bis sie kommt.`);
-TF(6,['neko'],null,c=>`${c.a.name}, du bist eine sehr glückliche Katze gerade.`);
-D(7,['neko','bondage'],1,c=>!c.sub.tied,c=>{c.sub.tied=1;;c.dom.dom++;},c=>`${c.dom.name}, fessel deine Katze an den Pfoten.`);
-D(7,['neko','bondage'],1,c=>c.sub.tied&&naked(c,'sub')&&m(c,'dom'),c=>{c.sub.fucked=1;;c.dom.dom++;},c=>`${c.dom.name}, deine Katze ist gefesselt.`);
-D(7,['neko','edge'],0,c=>naked(c,'b'),c=>{c.b.edge=1;},c=>`${c.a.name}, bring die Katze dreimal an den Rand.`);
-D(7,['neko'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a'),c=>{c.b.fucked=1;},c=>`${c.a.name}, das letzte Mal für heute: nimm die Katze, wie du willst.`);
-TF(7,['neko'],c=>true,c=>`${c.a.name}, du bist eine sehr wohlerzogene Katze gewesen.`);
-
-/* Catgirl-Bestrafungen */
-P(0,['neko'],null,null,c=>`${c.sub.name}, du warst keine brave Katze.`);
-P(1,['neko'],null,c=>{c.sub.edge=1;;c.dom.dom++;},c=>`${c.dom.name}, deine Katze hat nicht gehorcht.`);
-P(2,['neko'],null,c=>{c.dom.dom++;},c=>`${c.sub.name}, du bist nur noch eine Katze für ${c.dom.name}.`);
-
 /* ---------- Neue Kategorien: Klaps, Augenbinde, Knebel, Anal-Plug ---------- */
 /* Klaps & Züchtigung */
 D(1,['spank'],0,c=>c.b.clo.hose||c.b.clo.rock,null,c=>`${c.a.name}, gib ${c.b.name} einen Klaps auf ${pos(c,'b','a','m','Arsch')}.`);
@@ -757,7 +700,6 @@ D(0,null,0,null,null,c=>`${c.a.name}, sag ${c.b.name} ein Kompliment, das dich s
 D(0,null,0,null,null,c=>`${c.a.name}, beschreib ${c.b.name} in drei Sätzen, was du gleich mit ${pn(c,'b','d')} machen willst.`);
 D(0,null,0,null,null,c=>`${c.a.name}, leg ${c.b.name} die Hand auf die Brust und zähl laut bis zehn.`);
 D(0,['public'],0,null,null,c=>`${c.a.name}, flüstere ${c.b.name} zu, was du in der Öffentlichkeit mit ${pn(c,'b','d')} anstellen würdest.`);
-D(0,['neko'],0,null,null,c=>`${c.a.name}, reib deinen Kopf an ${pos(c,'b','d','f','Schulter')} und schnurr.`);
 D(0,['dom'],1,null,G,c=>`${c.dom.name}, sag ${c.sub.name} genau, wie ${pn(c,'sub','n')} sich hinsetzen soll.`);
 D(0,['dom'],1,null,G,c=>`${c.dom.name}, halt ${c.sub.name} das Handgelenk fest und schau ${pn(c,'sub','n')} an, bis ${pn(c,'sub','n')} den Blick senkt.`);
 D(0,['daddy','dom'],1,null,G,c=>`${c.sub.name}, frag ${c.dom.name} höflich, ob du ${pn(c,'dom','n')} anfassen darfst.`);
@@ -852,7 +794,6 @@ D(7,['bondage','blind'],1,c=>c.sub.tied&&naked(c,'sub'),G,c=>`${c.dom.name}, set
 D(7,['bondage','spank'],1,c=>c.sub.tied&&naked(c,'sub'),c=>{c.dom.dom++;},c=>`${c.dom.name}, gib ${c.sub.name} fünf Klapse, während ${pn(c,'sub','n')} gefesselt ist.`);
 D(7,['bondage','gag'],1,c=>c.sub.tied&&naked(c,'sub'),G,c=>`${c.dom.name}, knebel ${c.sub.name}.`);
 D(7,['edge','dom'],1,c=>naked(c,'sub'),c=>{c.sub.edge=1;c.dom.dom++;},c=>`${c.dom.name}, sag ${c.sub.name}, dass ${pn(c,'sub','n')} erst kommen darf, wenn du die Hand hebst.`);
-D(7,['nc'],1,c=>naked(c,'sub'),G,c=>`${c.dom.name}, sag ${c.sub.name}, dass „Nein“ heute keine Bedeutung hat.`);
 
 /* ---------- Auswahl ---------- */
 function featOk(t){return t.f.every(fl=>S.feat[fl]);}
@@ -866,12 +807,24 @@ function ctxMake(){
 const fin=t=>t.k==='dare'&&t.l>=6;
 function choose(kind){
   const c=ctxMake();
-  // Rollen-Aufgaben (ro=1) regelt ihr eigenes Feature: 'dom' braucht das Dom-Feature,
-  // 'bondage', 'nc' und 'neko' bringen ihre Rollen mit. Nur Aufgaben ganz ohne Feature brauchen 'dom'.
-  const ok=t=>t.k===kind&&t.l<=S.level&&featOk(t)&&(!t.ro||S.feat.dom||t.f.length>0)&&(!t.need||t.need(c))
-    &&!(fin(t)&&S.ar<1);
-  const favOk=t=>!S.favOnly||!!(S.favorites||{})[TASKS.indexOf(t)];
-  const rate=t=>(S.ratings||{})[TASKS.indexOf(t)]||0;
+  // Rollen-Aufgaben (ro=1) regeln ihr eigenes Feature: 'dom' braucht das Dom-Feature,
+  // 'bondage', 'spank', 'blind', 'gag' und 'plug' bringen ihre Rollen mit. Nur Aufgaben ganz ohne Feature brauchen 'dom'.
+  const favSession=!!S.favSession;
+  const favs=FAVS;
+  const ok=t=>t.k===kind&&featOk(t)&&(!t.ro||S.feat.dom||t.f.length>0)
+    &&(favSession||(t.l<=S.level&&(!t.need||t.need(c))&&!(fin(t)&&S.ar<1)));
+  const favOk=t=>favSession?!!favs[tid(t)]:(!S.favOnly||!!favs[tid(t)]);
+  if(favSession){
+    // Favoriten-Session: nur ★-Aufgaben, ohne Stufen-Grenze. Jeder Favorit kommt einmal pro Runde.
+    const pool=TASKS.filter(t=>ok(t)&&favOk(t));
+    if(!pool.length)return null;
+    const un=pool.filter(t=>!S.favPlayed.includes(tid(t)));
+    if(!un.length)S.favPlayed=[];
+    const pick=r(un.length?un:pool);
+    S.favPlayed.push(tid(pick));save();
+    return {t:pick,c:c};
+  }
+  const rate=t=>(S.ratings||{})[tid(t)]||0;
   let pool=TASKS.filter(t=>ok(t)&&favOk(t)&&!recent.includes(t));
   if(!pool.length){recent=recent.filter(t=>t.k!==kind);pool=TASKS.filter(t=>ok(t)&&favOk(t));}
   // Abgelehnte Aufgaben überspringen, solange es Alternativen gibt.
@@ -903,11 +856,9 @@ const HARD=[
 const FORCE=['Du hast keine Wahl. Und genau das macht dich so geil.','Niemand fragt dich. Es passiert einfach.'];
 const EDGE=['Nicht kommen. Egal, was gleich passiert – nicht kommen.','Gleich darfst du fast. Nur fast. Halte es fest.'];
 const PUBLIC=['Stell dir vor, jemand würde dir dabei zusehen.'];
-const NYA=['Nya~','Miau.','Schnurr…','Nyaa~','Purr…','Miiiau.','*Ohren zucken*'];
-const NYA_END=['Jetzt schnurr.','Lass mich das Schnurren hören.','Sag es nochmal, diesmal mit Gefühl: nya~.','Deine Ohren verraten dich.','Der kleine Katzenmund macht genau, was ich sage.'];
 function flavor(c,t,rep){
   S.tone=1-(S.tone||0);
-  const hard=(S.tone&&S.level>=2)||S.ar>=2||!!t.pun;
+  const hard=(S.tone&&t.l>=2)||S.ar>=2||!!t.pun;
   const out=[];
   if(rep)out.push(`${rep[0].name}, das ist heute schon das ${rep[1]}. Mal – ${hard?'dein Körper weiß genau, was jetzt kommt.':'diesmal spürst du es noch deutlicher.'}`);
   if(Math.random()<0.55)out.push(r(hard?HARD:CALM));
@@ -915,26 +866,29 @@ function flavor(c,t,rep){
   if(S.feat.edge&&S.ar>=2&&t.l<6&&Math.random()<0.4)out.push(r(EDGE));
   if(S.feat.public&&S.ar>=2&&Math.random()<0.2)out.push(PUBLIC[0]);
   if(S.feat.dom&&S.feat.daddy&&t.ro&&hard&&Math.random()<0.25)out.push(`Sag danach leise: „Danke, ${DN(c,'dom')}.“`);
-  if(S.feat.neko&&!t.pun&&Math.random()<0.5)out.push(r(NYA));
-  if(S.feat.neko&&t.pun&&Math.random()<0.6)out.push(r(NYA_END));
-  if(S.feat.neko&&t.ro&&Math.random()<0.3)out.push(`Sag es als Katze: „Nya~, ${DN(c,'dom')}.“`);
   return out.join(' ');
 }
 const CNT=['oral','hand','fucked','creamed'];
 function show(kind){
   if(S.only&&kind==='truth')kind='dare';
   const got=choose(kind);
-  if(!got){S.lastTaskIdx=-1;present('none',S.level,'Auf dieser Stufe passt gerade nichts mehr zum Zustand. Spring mit + eine Stufe weiter.');return;}
+  if(!got){
+    S.lastTaskIdx=-1;
+    const msg=S.favSession?(kind==='truth'?'Keine Wahrheit in deinen Favoriten. Drücke Pflicht oder markiere mehr mit ★.':'Keine Pflicht in deinen Favoriten. Drücke Wahrheit oder markiere mehr mit ★.'):'Auf dieser Stufe passt gerade nichts mehr zum Zustand. Spring mit + eine Stufe weiter.';
+    present('none',S.level,msg);return;
+  }
   const {t,c}=got;
   S.lastTaskIdx=TASKS.indexOf(t);
   const pre={};for(const x of['a','b'])CNT.forEach(k=>pre[x+k]=c[x][k]);
   if(t.fx)t.fx(c);
   let rep=null;
   for(const x of['a','b'])for(const k of CNT)if(c[x][k]>pre[x+k]&&c[x][k]>=2)rep=[c[x],c[x][k]];
-  // Weiter geht es nur durch Pflichten – und auf Stufe 2 erst, wenn beide nackt sind.
+  // Weiter geht es nur durch Pflichten – und auf Stufe 2 erst, wenn beide nackt sind. In der Favoriten-Session gibt es keine Stufen.
   const lvBefore=S.level;
-  if(t.k==='dare'&&t.l===S.level&&!t.hold&&S.cnt<PER)S.cnt++;
-  if(S.cnt>=PER&&S.level<LAST&&!(S.level===2&&!S.p.every(p=>!p.clo.under&&!p.clo.top&&!p.clo.bra))){S.level++;S.cnt=0;}
+  if(!S.favSession){
+    if(t.k==='dare'&&t.l===S.level&&!t.hold&&S.cnt<PER)S.cnt++;
+    if(S.cnt>=PER&&S.level<LAST&&!(S.level===2&&!S.p.every(p=>!p.clo.under&&!p.clo.top&&!p.clo.bra))){S.level++;S.cnt=0;}
+  }
   if(t.k==='dare')S.stat.dare++;else S.stat.truth++;
   S.turn=1-S.turn;
   const text=(t.txt(c)+' '+flavor(c,t,rep)).trim();
@@ -990,8 +944,8 @@ function logOpen(){
   const box=$('log');box.innerHTML='';
   const st=S.stat||{dare:0,truth:0};
   const top=S.p[0].dom!==S.p[1].dom?(S.p[0].dom>S.p[1].dom?S.p[0]:S.p[1]):null;
-  const favCount=Object.keys(S.favorites||{}).length;
-  const chips=[['Dauer',fmtDur(Date.now()-(S.started||Date.now()))],['Pflichten',st.dare],['Wahrheiten',st.truth],['Bestrafungen',S.pun||0],['Stufe',S.level+' / '+LAST],['gekommen',S.p.reduce((a,p)=>a+(p.came||0),0)+'×'],['Favoriten',favCount]];
+  const favCount=Object.keys(FAVS).length;
+  const chips=[['Dauer',fmtDur(Date.now()-(S.started||Date.now()))],['Pflichten',st.dare],['Wahrheiten',st.truth],['Bestrafungen',S.pun||0],S.favSession?['Session','★ Favoriten '+favProgress()]:['Stufe',S.level+' / '+LAST],['gekommen',S.p.reduce((a,p)=>a+(p.came||0),0)+'×'],['Favoriten',favCount]];
   if(top)chips.push(['dominant',top.name]);
   const sb=$('stats');if(sb)sb.innerHTML=chips.map(([k,v])=>`<span>${k}: <b>${esc(String(v))}</b></span>`).join('');
   if(!S.log||!S.log.length){box.innerHTML='<div class="le"><i>noch nichts</i></div>';}
@@ -1030,29 +984,44 @@ function bodySvg(p){
   if(p.tied)s.push('<circle class="rr" cx="8.6" cy="44.5" r="2.6"/><circle class="rr" cx="35.4" cy="44.5" r="2.6"/><path class="rr" d="M10.8 46 Q22 53 33.2 46"/>');
   return `<svg class="fig" viewBox="0 0 44 70" aria-hidden="true">${s.join('')}</svg>`;
 }
+function favProgress(){
+  const en=favPlayable(S.feat), done=en.filter(t=>(S.favPlayed||[]).includes(tid(t))).length;
+  return done+'/'+en.length;
+}
+function updateFavBtn(){
+  const el=$('gofav');if(!el)return;
+  const feat={};FEATS.forEach(([id])=>{const b=document.querySelector('[data-feat="'+id+'"]');feat[id]=!!(b&&b.classList.contains('on'));});
+  const n=favPlayable(feat).length, total=Object.keys(FAVS).length;
+  el.disabled=!n;
+  el.textContent=n?('★ Favoriten-Session ('+n+')'):total?'★ Favoriten-Session · 0 spielbar':'★ Favoriten-Session · noch keine ★';
+}
 function render(t,kind,c){
   applyTheme();
-  $('lvn').textContent=S.level;$('lvname').textContent=LEVELS[S.level];
-  $('down').disabled=S.level===0;
+  $('lvn').textContent=S.favSession?'★':S.level;
+  $('lvname').textContent=S.favSession?('Favoriten-Session · '+favProgress()):LEVELS[S.level];
+  $('down').disabled=S.favSession||S.level===0;
   $('truth').disabled=$('dare').disabled=$('punbtn').disabled=false;
-  $('up').disabled=S.level===LAST;
-  const finOk=S.ar>=2&&S.level>=6&&!S.final;
-  $('finbtn').disabled=S.level<6||S.final;
+  $('up').disabled=S.favSession||S.level===LAST;
+  const finUnlock=S.favSession||S.level>=6;
+  const finOk=S.ar>=2&&finUnlock&&!S.final;
+  $('finbtn').disabled=!finUnlock||S.final;
   $('finbtn').classList.toggle('pulse',finOk);
-  $('finbtn').textContent=finOk?'Finale – du bist bereit':S.final?'Finale gespielt':S.level>=6?'Finale':'Finale · ab L6';
+  $('finbtn').textContent=finOk?'Finale – du bist bereit':S.final?'Finale gespielt':finUnlock?'Finale':'Finale · ab L6';
   if(S.only){$('truth').disabled=true;$('dare').disabled=false;$('punbtn').disabled=false;}
   // Bewertungs-Buttons nur zeigen, wenn eine Aufgabe angezeigt wird.
-  const showRate=S.lastK&&S.lastK!=='start'&&S.lastK!=='none'&&S.lastTaskIdx>=0;
+  const showRate=S.lastK&&S.lastK!=='start'&&S.lastK!=='none'&&S.lastTaskIdx>=0&&!!TASKS[S.lastTaskIdx];
   $('rating').hidden=!showRate;
   if(showRate){
-    const r=(S.ratings||{})[S.lastTaskIdx]||0;
+    const key=tid(TASKS[S.lastTaskIdx]);
+    const r=(S.ratings||{})[key]||0;
     $('rateup').classList.toggle('on',r===1);
     $('ratedown').classList.toggle('on',r===-1);
-    const isFav=!!(S.favorites||{})[S.lastTaskIdx];
+    const isFav=!!FAVS[key];
     $('favbtn').textContent=isFav?'★':'☆';
     $('favbtn').classList.toggle('on',isFav);
   }
-  // Favoriten-Filter Button
+  // Favoriten-Filter Button (in der Favoriten-Session ausgeblendet)
+  $('favfilt').hidden=!!S.favSession;
   $('favfilt').classList.toggle('on',!!S.favOnly);
   $('favfilt').textContent=S.favOnly?'★ Favoriten':'☆ Favoriten';
   // Sound Button
@@ -1065,7 +1034,7 @@ function render(t,kind,c){
   // Theme anwenden.
   document.body.classList.toggle('light',S.theme==='light');
   $('themebtn').textContent=S.theme==='light'?'🌙':'☀️';
-  $('dots').innerHTML=LEVELS.map((_,i)=>`<i class="${i<S.level?'on':i===S.level?'half':''}" style="--p:${i===S.level&&S.level<LAST?S.cnt/PER*100:0}%"></i>`).join('');
+  $('dots').innerHTML=S.favSession?'':LEVELS.map((_,i)=>`<i class="${i<S.level?'on':i===S.level?'half':''}" style="--p:${i===S.level&&S.level<LAST?S.cnt/PER*100:0}%"></i>`).join('');
   const top=S.p[0].dom!==S.p[1].dom?(S.p[0].dom>S.p[1].dom?S.p[0]:S.p[1]):null;
   $('state').innerHTML=S.p.map(p=>`<div><div class="n">${esc(p.name)}${p===top?'<em>dominant</em>':''}</div>${bodySvg(p)}<div class="tags">${tags(p)}</div></div>`).join('');
   document.querySelectorAll('#arow button').forEach((b,i)=>b.classList.toggle('on',i===S.ar));
@@ -1082,6 +1051,7 @@ function screen(){
   $('setup1').hidden=!!S||page2;
   $('setup2').hidden=!!S||!page2;
   $('game').hidden=!S;
+  updateFavBtn();
 }
 
 /* ---------- Setup ---------- */
@@ -1105,7 +1075,7 @@ function cloTiles(container){
 }
 function featTiles(){
   $('feat').innerHTML=FEATS.map(([id,label])=>`<button type="button" class="tile" data-feat="${id}">${label}</button>`).join('');
-  $('feat').querySelectorAll('.tile').forEach(btn=>btn.addEventListener('click',()=>btn.classList.toggle('on')));
+  $('feat').querySelectorAll('.tile').forEach(btn=>btn.addEventListener('click',()=>{btn.classList.toggle('on');updateFavBtn();}));
 }
 function readClo(container){
   const o={};
@@ -1138,11 +1108,16 @@ function buildS(){
   b.rock=!!cB.rock;b.clo={hose:!!cB.hose,rock:gb==='f'&&!!cB.rock,top:!!cB.top,bra:gb==='f'&&!!cB.bra,under:!!cB.under,socks:!!cB.socks};
   const feat={};FEATS.forEach(([id])=>feat[id]=document.querySelector(`[data-feat="${id}"]`).classList.contains('on'));
   return S={p:[a,b],level:0,cnt:0,turn:0,only:$('onlyc').checked,feat:feat,ar:1,pun:0,tone:0,lastK:'start',lastL:0,lastTxt:'Wahrheit oder Pflicht?',log:[],final:0,auto:true,tts:'aus',started:Date.now(),
-    stat:{dare:0,truth:0},voice:'',ratings:{},favorites:{},favOnly:false,sound:true,theme:'dark',lastTaskIdx:-1,
+    stat:{dare:0,truth:0},voice:'',ratings:{},favOnly:false,favSession:false,favPlayed:[],tv:2,sound:true,theme:'dark',lastTaskIdx:-1,
     ph:{on:phTmp.on,x:phTmp.x,y:phTmp.y,w:phTmp.w,h:phTmp.h,url:phTmp.url,surl:phTmp.surl||''}};
 }
 $('go').addEventListener('click',()=>{
   buildS();recent=[];save();screen();render(null);keepAwake();
+});
+$('gofav').addEventListener('click',()=>{
+  const probe=buildS();
+  if(!favPlayable(probe.feat).length){S=null;return;}
+  S.favSession=true;S.favOnly=true;recent=[];save();screen();render(null);keepAwake();
 });
 $('truth').addEventListener('click',()=>{keepAwake();show('truth');});
 $('dare').addEventListener('click',()=>{keepAwake();show('dare');});
@@ -1153,11 +1128,24 @@ $('reset').addEventListener('click',()=>{S=null;page2=false;recent=[];try{localS
 
 S=load();if(S&&!(S.p&&S.p.length===2&&Number.isInteger(S.level)&&S.feat))S=null;
 if(S){setAr(S.ar==null?1:S.ar);S.pun=S.pun||0;S.only=!!S.only;S.log=S.log||[];S.final=S.final||0;S.auto=!S.auto?true:S.auto;S.tts=S.tts||'aus';if(S.tts!=='aus'&&S.tts!=='an')S.tts='an';S.voice=S.voice||'';S.started=S.started||Date.now();S.stat=S.stat||{dare:0,truth:0};S.p.forEach(p=>p.came=p.came||0);
-  if('cnc' in S.feat){if(S.feat.cnc&&!('nc' in S.feat))S.feat.nc=true;delete S.feat.cnc;}
   FEATS.forEach(([id])=>{if(!(id in S.feat))S.feat[id]=false;});
-  delete S.cnc;delete S.paused;delete S.after;
+  delete S.cnc;delete S.paused;delete S.after;delete S.feat.nc;delete S.feat.neko;
   if(S.lastK==='safeword'){S.final=0;S.lastK='start';S.lastL=0;S.lastTxt='Wahrheit oder Pflicht?';S.log=(S.log||[]).filter(e=>e.kind!=='safeword');}
-  S.ratings=S.ratings||{};S.favorites=S.favorites||{};S.favOnly=!!S.favOnly;S.sound=S.sound!==false;S.theme=S.theme||'dark';S.lastTaskIdx=S.lastTaskIdx||-1;
+  S.ratings=S.ratings||{};S.favOnly=!!S.favOnly;S.sound=S.sound!==false;S.theme=S.theme||'dark';
+  S.lastTaskIdx=Number.isInteger(S.lastTaskIdx)?S.lastTaskIdx:-1;
+  S.favSession=!!S.favSession;S.favPlayed=Array.isArray(S.favPlayed)?S.favPlayed:[];
+  { // Alte Spielstände: Zahlen-Indizes auf stabile Kennungen umstellen, Favoriten dauerhaft übernehmen.
+    if(S.tv!==2){
+      S.ratings=migrateKeys(S.ratings);
+      const mf=migrateKeys(S.favorites||{});
+      for(const k in mf)if(mf[k])FAVS[k]=true;
+      const li=legacyIdx(S.lastTaskIdx);
+      S.lastTaskIdx=li>=0&&li<TASKS.length?li:-1;
+      S.tv=2;
+    }
+    delete S.favorites;
+    saveFavs();
+  }
   S.ph=S.ph||{};if(S.ph.on==null)S.ph.on=false;if(S.ph.url==null)S.ph.url='https://www.pornhub.org/';if(S.ph.w==null)S.ph.w=320;if(S.ph.h==null)S.ph.h=240;if(S.ph.x==null)S.ph.x=null;if(S.ph.y==null)S.ph.y=null;if(S.ph.surl==null)S.ph.surl='';}
 screen();if(S){render(null);keepAwake();}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
@@ -1243,25 +1231,26 @@ $('ttstog').addEventListener('click',()=>{
 // Bewertungs-Buttons
 ['rateup','ratedown'].forEach(id=>{
   $(id).addEventListener('click',()=>{
-    if(!S||S.lastTaskIdx<0)return;
+    if(!S||S.lastTaskIdx<0||!TASKS[S.lastTaskIdx])return;
+    const key=tid(TASKS[S.lastTaskIdx]);
     const r=+$(id).dataset.rate;
     if(!S.ratings)S.ratings={};
-    if(S.ratings[S.lastTaskIdx]===r)delete S.ratings[S.lastTaskIdx];
-    else S.ratings[S.lastTaskIdx]=r;
+    if(S.ratings[key]===r)delete S.ratings[key];
+    else S.ratings[key]=r;
     save();render(null);
   });
 });
 // Favorit-Button
 $('favbtn').addEventListener('click',()=>{
-  if(!S||S.lastTaskIdx<0)return;
-  if(!S.favorites)S.favorites={};
-  if(S.favorites[S.lastTaskIdx])delete S.favorites[S.lastTaskIdx];
-  else S.favorites[S.lastTaskIdx]=true;
-  save();render(null);
+  if(!S||S.lastTaskIdx<0||!TASKS[S.lastTaskIdx])return;
+  const key=tid(TASKS[S.lastTaskIdx]);
+  if(FAVS[key])delete FAVS[key];
+  else FAVS[key]=true;
+  saveFavs();render(null);
 });
 // Favoriten-Filter
 $('favfilt').addEventListener('click',()=>{
-  if(!S)return;
+  if(!S||S.favSession)return;
   S.favOnly=!S.favOnly;
   save();render(null);
 });
@@ -1295,7 +1284,6 @@ $('vtest').addEventListener('click',()=>{
    Die manuellen Buttons bleiben aktiv – ein Klick setzt auto auf false bis zum nächsten Reset. */
 function autoTick(){
   if(!S||!S.auto||S.final)return;
-  // Erregung folgt einer Stufenleiter: level + Edging + NC heben sie an.
   // Zeit macht den Feinschliff (alle ~2 Minuten ein Punkt mehr).
   const lv=S.level;
   let target=0;
@@ -1303,7 +1291,6 @@ function autoTick(){
   if(lv>=3)target=Math.max(target,2);
   if(lv>=5)target=Math.max(target,2);
   if(lv>=6&&(S.p.some(p=>p.edge)||S.ar>=2))target=Math.max(target,3);
-  if(S.feat.nc&&lv>=4)target=Math.max(target,2);
   const mins=((Date.now()-(S.started||Date.now()))/60000);
   if(mins>=8)target=Math.max(target,2);
   if(mins>=20)target=Math.max(target,3);
@@ -1352,7 +1339,6 @@ function applyTheme(){
 const PH_HOME='https://www.pornhub.org/';
 const PH_MINW=220, PH_MINH=160;
 const PH_BLOCK=/(?:^|\.)(?:pornhub\.com|pornhub\.org|xvideos\.com|xvideos\.es|xnxx\.com|xhamster\.com|xhamster\d+\.com|redtube\.com|youporn\.com|tube8\.com|spankbang\.com|eporner\.com|youjizz\.com|beeg\.com|tnaflix\.com|motherless\.com|hclips\.com|porn\.com|brazzers\.com|bangbros\.com|onlyfans\.com|chaturbate\.com|stripchat\.com|bongacams\.com|reddit\.com|google\.com|youtube\.com|facebook\.com|instagram\.com|tiktok\.com|twitter\.com|amazon\.com|netflix\.com|spotify\.com|pinterest\.com|linkedin\.com|twitch\.tv)$/i;
-let phCurSrc='', phDrag=null, phSnapIdx=0;
 function phHost(u){try{return new URL(u).hostname.replace(/^www\./i,'');}catch(e){return '';}}
 function phSave(){if(S)save();}
 function phNorm(u){
@@ -1667,7 +1653,6 @@ function panic(){
   if(!panicTitle)panicTitle=document.title;
   document.title='Neue Registerkarte';
   $('panicov').hidden=false;
-  try{$('panicresume').focus();}catch(e){}
 }
 function panicOff(){
   if(!panicOn)return;
@@ -1676,7 +1661,7 @@ function panicOff(){
   document.title=panicTitle||document.title;
 }
 $('panicbtn').addEventListener('click',panic);
-$('panicresume').addEventListener('click',panicOff);
+$('panicov').addEventListener('click',panicOff);
 window.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     if(panicOn){panicOff();}else{panic();}
@@ -1697,7 +1682,6 @@ const FINALES=[
     return `${c.dom.name}, das Finale: spritz tief in ${bottom.name} hinein und bleib drin, bis der letzte Tropfen drin ist. ${bottom.name}, du liegst still und nimmst alles.`;
   }],
   [['bondage'],c=>c.sub.tied,c=>`${c.dom.name}, ${c.sub.name} ist gefesselt und am Rande. Nimm ${pn(c,'sub','a')} noch einmal hart – ${c.sub.name} kommt auf Kommando, wenn du es sagst. Und du sagst es jetzt.`],
-  [['nc'],c=>true,c=>`${c.sub.name}, du hast „Nein“ gesagt. ${c.dom.name} hört trotzdem nicht auf – das ist das Finale. ${c.sub.name}, komm, während du weiter Nein sagst. Das ist die Wahrheit deines Körpers.`],
   [['edge','longedge'],c=>c.a.edge||c.b.edge,c=>`${c.a.name}, du bist so lange am Rand gehalten worden. Du darfst jetzt. Aber erst wenn du laut sagst, was du gerade brauchst. Dann: komm.`],
   [['daddy','dom'],c=>true,c=>`${c.sub.name}, schau ${c.dom.name} an. ${DN(c,'dom')} erlaubt es dir jetzt. Komm für ${DN(c,'dom')}. Sag danke, wenn du fertig bist.`]
 ];
