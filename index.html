@@ -372,7 +372,8 @@ const PER=5;                       // Aufgaben pro Stufe, bis es von selbst weit
 const FEATS=[['toy','Vibrator / Spielzeug'],['creampie','Creampie'],['anal','In den Arsch ficken'],['bondage','Fesseln / Bondage'],['daddy','Daddy / Mommy'],['deep','Deepthroat'],['face','Facesitting'],['edge','Edging / Orgasmuskontrolle'],['hair','Haare ziehen'],['cum','Cum Play'],['dp','Doppelpenetration'],['public','Öffentlich / riskant'],['dom','Dominanz & Gehorsam'],
 ['swallow','Sperma schlucken'],['lick','Sperma aus der Pussy lecken'],['multi','Mehrfach abspritzen lassen'],
 ['longedge','Lange Edging-Phasen'],['humil','Sehr demütigende Formulierungen'],['force','Zwang / „Du hast keine Wahl“'],
-['spank','Klaps & Züchtigung'],['blind','Augenbinde'],['gag','Knebel'],['plug','Anal-Plug']];
+['spank','Klaps & Züchtigung'],['blind','Augenbinde'],['gag','Knebel'],['plug','Anal-Plug'],
+['ice','Eiswürfel'],['mirror','Vor dem Spiegel'],['dirty','Dirty Talk / laut sagen'],['tease','Necken & hinhalten']];
 const LVCOL=[['#8b5cf6','#3b82f6'],['#818cf8','#38bdf8'],['#a855f7','#ec4899'],['#ec4899','#fb7185'],['#fb923c','#f43f5e'],['#f43f5e','#d946ef'],['#f59e0b','#f43f5e'],['#ef4444','#7c3aed']];
 let S=null, recent=[], VOICE=null, toastT=0, WL=null, phCurSrc='', phDrag=null, phSnapIdx=0;
 
@@ -647,7 +648,7 @@ P(2,['swallow'],c=>c.sub.came>=1&&naked(c,'sub')&&m(c,'dom'),c=>{c.sub.oral=1;;c
 /* Klaps & Züchtigung */
 D(1,['spank'],0,c=>c.b.clo.hose||c.b.clo.rock,null,c=>`${c.a.name}, gib ${c.b.name} einen Klaps auf ${pos(c,'b','a','m','Arsch')}.`);
 D(2,['spank'],0,c=>!c.b.clo.hose&&!c.b.clo.rock,null,c=>`${c.a.name}, fünf Klapse auf den Po von ${c.b.name}.`);
-D(2,['spank','dom'],1,c=>!c.sub.clo.hose&&!c.sub.clo.rock,G,c=>`${c.sub.name}, leg dich über ${pos(c,'dom','a','n','Schoß')}.`);
+D(2,['spank','dom'],1,c=>!c.sub.clo.hose&&!c.sub.clo.rock,G,c=>`${c.sub.name}, leg dich über ${pos(c,'dom','a','m','Schoß')}.`);
 D(3,['spank'],0,c=>naked(c,'b'),null,c=>`${c.a.name}, zehn Klapse auf den nackten Arsch von ${c.b.name}.`);
 D(4,['spank','edge'],0,c=>naked(c,'b'),c=>{c.b.edge=1;},c=>`${c.a.name}, bring ${c.b.name} an den Rand.`);
 D(5,['spank','dom'],1,c=>naked(c,'sub'),G,c=>`${c.dom.name}, ${c.sub.name} gehört heute dir.`);
@@ -794,6 +795,178 @@ D(7,['bondage','blind'],1,c=>c.sub.tied&&naked(c,'sub'),G,c=>`${c.dom.name}, set
 D(7,['bondage','spank'],1,c=>c.sub.tied&&naked(c,'sub'),c=>{c.dom.dom++;},c=>`${c.dom.name}, gib ${c.sub.name} fünf Klapse, während ${pn(c,'sub','n')} gefesselt ist.`);
 D(7,['bondage','gag'],1,c=>c.sub.tied&&naked(c,'sub'),G,c=>`${c.dom.name}, knebel ${c.sub.name}.`);
 D(7,['edge','dom'],1,c=>naked(c,'sub'),c=>{c.sub.edge=1;c.dom.dom++;},c=>`${c.dom.name}, sag ${c.sub.name}, dass ${pn(c,'sub','n')} erst kommen darf, wenn du die Hand hebst.`);
+
+/* ---------- Mehr Aufgaben & Abwechslung: Eis, Spiegel, Dirty Talk, Necken ---------- */
+/* Stufe 0 – Flirty */
+D(0,null,0,null,null,c=>`${c.a.name}, setz dich auf den Schoß von ${c.b.name} und flüstere ${pn(c,'b','d')} ins Ohr, was du zuerst ausziehen willst.`);
+D(0,['dirty'],0,null,null,c=>`${c.a.name}, sag ${c.b.name} drei Wörter, die dich scharf machen. Langsam und deutlich.`);
+D(0,['tease'],0,null,null,c=>`${c.a.name}, streichle ${pos(c,'b','a','m','Oberschenkel')} nur mit dem Fingernagel, ganz leicht. ${c.b.name}, halt still.`);
+D(0,null,0,null,null,c=>`${c.a.name}, beschreib ${c.b.name} in einem Satz, was du heute mit ${pn(c,'b','d')} vorhast – ohne zu flüstern.`);
+D(0,['mirror'],0,null,null,c=>`Stellt euch vor den Spiegel. ${c.a.name}, stell dich hinter ${c.b.name}, leg die Hände auf die Hüften und schau euch beide an.`);
+D(0,['dirty'],0,null,null,c=>`${c.a.name}, flüstere ${c.b.name} ein Kommando ins Ohr und wiederhole es, bis ${pn(c,'b','n')} nickt.`);
+D(0,null,0,null,null,c=>`${c.a.name}, zähl ${c.b.name} fünf Dinge auf, die du an ${pn(c,'b','d')} nicht mehr aus dem Kopf bekommst.`);
+D(0,['tease'],0,null,null,c=>`${c.a.name}, komm ${c.b.name} so nah, dass sich eure Lippen fast berühren. Dann zieh dich zurück.`);
+D(0,['ice'],0,null,null,c=>`${c.a.name}, nimm ein Stück Eis in den Mund und küsse ${c.b.name}, bevor es geschmolzen ist.`);
+D(0,['hair'],0,null,null,c=>`${c.a.name}, streich ${c.b.name} durchs Haar und zieh einmal sanft den Kopf zurück.`);
+D(0,null,0,null,null,c=>`${c.a.name}, leg ${c.b.name} einen Finger auf die Brust. ${c.b.name}, sag ${pn(c,'a','d')}, was ${pn(c,'a','n')} jetzt tun soll.`);
+D(0,['spank'],0,null,null,c=>`${c.a.name}, tipp ${c.b.name} mit zwei Fingern auf die Lippen. ${c.b.name}, öffne den Mund und bleib so.`);
+T(0,null,c=>`${c.a.name}, was ist dein liebster Satz von ${c.b.name} – und warum?`);
+TF(0,['dirty'],null,c=>`${c.a.name}, welches schmutzige Wort sagst du nie laut? Sag es jetzt einmal.`);
+TF(0,['mirror'],null,c=>`${c.a.name}, was siehst du zuerst, wenn du dich im Spiegel ansiehst – und was suchst du?`);
+TF(0,['tease'],null,c=>`${c.a.name}, was ist dir lieber: lange warten oder schnell überrumpelt werden?`);
+T(0,null,c=>`${c.a.name}, welches Verbot würdest du sofort brechen, wenn ${c.b.name} es ausspricht?`);
+
+/* Stufe 1 – Über der Kleidung */
+D(1,['tease'],0,null,null,c=>`${c.a.name}, fahr ${c.b.name} mit den Fingerspitzen am Hals entlang, bis ${pn(c,'b','n')} die Augen schließt. Dann hör auf.`);
+D(1,['ice'],0,null,null,c=>`${c.a.name}, führ ein Stück Eis über ${pos(c,'b','a','f','Schulter')} und küss die Spur hinterher.`);
+D(1,['mirror'],0,null,null,c=>`${c.a.name}, stell ${c.b.name} vor den Spiegel und öffne ${bt(c,'b','a')} langsam, nur ein Stück.`);
+D(1,['dirty'],0,null,null,c=>`${c.a.name}, sag ${c.b.name} genau, wie du ${pn(c,'b','a')} anfassen willst. Jedes Detail.`);
+D(1,null,0,c=>c.b.clo.top,null,c=>`${c.a.name}, schieb ${c.b.name} das Oberteil hoch und küss ${pos(c,'b','a','m','Bauch')}, langsam.`);
+D(1,['dom'],1,null,G,c=>`${c.dom.name}, streichle ${c.sub.name} über den Nacken, ganz langsam, und sag kein Wort.`);
+D(1,['spank'],0,c=>c.b.clo.hose||c.b.clo.rock,null,c=>`${c.a.name}, gib ${c.b.name} drei langsame Klapse auf den Po. Zähl dabei laut mit.`);
+D(1,['toy'],0,c=>c.b.clo.hose||c.b.clo.rock,null,c=>`${c.a.name}, fahr mit dem Vibrator außen über ${bt(c,'b','a')}, nur über den Stoff.`);
+D(1,['hair'],0,null,null,c=>`${c.a.name}, nimm ${pos(c,'b','a','p','Haare')} in die Hand und küss ${c.b.name} langsam, bis ${pn(c,'b','n')} nachgibt.`);
+D(1,null,0,null,null,c=>`${c.a.name}, leg die Hände auf die Hüften von ${c.b.name} und reib dich an ${pn(c,'b','d')}.`);
+D(1,['blind'],0,null,null,c=>`${c.a.name}, setz ${c.b.name} die Augenbinde auf und berühr ${pn(c,'b','a')} nur noch mit zwei Fingern.`);
+D(1,['gag'],0,null,null,c=>`${c.a.name}, leg ${c.b.name} die Hand vor den Mund und streichle ${pn(c,'b','a')} dabei.`);
+T(1,null,c=>`${c.a.name}, wo berührt ${c.b.name} dich am liebsten – und wo erträgst du es am wenigsten?`);
+TF(1,['dirty'],null,c=>`${c.a.name}, welches Kommando von ${c.b.name} lässt dich sofort gehorchen?`);
+TF(1,['mirror'],null,c=>`${c.a.name}, schaust du ${c.b.name} lieber an oder dich selbst, wenn es losgeht?`);
+TF(1,['ice'],null,c=>`${c.a.name}, Kälte oder Wärme – was macht deine Haut empfindlicher?`);
+T(1,null,c=>`${c.a.name}, was hat ${c.b.name} heute getan, das du nicht mehr vergessen kannst?`);
+
+/* Stufe 2 – Ausziehen */
+D(2,['mirror'],0,c=>f(c,'b')&&(c.b.clo.top||c.b.clo.bra),c=>{c.b.clo.top=0;c.b.clo.bra=0;},c=>`${c.a.name}, dreh ${c.b.name} zum Spiegel und zieh ${pn(c,'b','d')} Oberteil und BH aus. ${c.b.name}, schau dich dabei an.`);
+D(2,['ice'],0,null,null,c=>`${c.a.name}, führ ein Stück Eis über ${pos(c,'b','a','m','Bauch')} und ${pos(c,'b','a','m','Nacken')}, ganz langsam.`);
+D(2,['dirty'],0,c=>c.b.clo.hose||c.b.clo.rock,c=>{c.b.clo.hose=0;c.b.clo.rock=0;},c=>`${c.a.name}, beschreib laut, was du siehst, während ${c.b.name} sich vor dir auszieht.`);
+D(2,['mirror'],0,c=>c.a.clo.top,c=>{c.a.clo.top=0;},c=>`${c.a.name}, stell dich vor den Spiegel und zieh dein Oberteil aus, mit ${c.b.name} direkt hinter dir.`);
+D(2,['spank'],0,c=>c.b.clo.hose||c.b.clo.rock,c=>{c.b.clo.hose=0;c.b.clo.rock=0;},c=>`${c.a.name}, zieh ${c.b.name} untenherum aus und gib ${pn(c,'b','d')} zwei Klapse auf den Po.`);
+D(2,['toy'],0,c=>c.b.clo.top,null,c=>`${c.a.name}, fahr ${c.b.name} mit dem Vibrator über den Rücken und den Bauch, immer am Stoff entlang.`);
+D(2,null,0,c=>!c.a.clo.hose&&!c.a.clo.rock&&c.a.clo.under,c=>{c.a.clo.under=0;},c=>`${c.a.name}, zieh ${uw(c,'a')} aus – mit dem Rücken zu ${c.b.name}.`);
+D(2,['tease'],0,c=>naked(c,'a')||naked(c,'b'),null,c=>`${c.a.name}, berühr ${c.b.name} überall – nur nicht zwischen die Beine. ${c.b.name}, sag ${pn(c,'a','d')}, wohin ${pn(c,'a','n')} als Nächstes soll.`);
+D(2,['bondage'],0,null,null,c=>`${c.a.name}, binde ${pos(c,'b','a','p','Hände')} mit einem Schal über dem Kopf zusammen. ${c.b.name}, du nimmst sie nicht wieder runter.`);
+D(2,['mirror'],0,c=>!naked(c,'a'),null,c=>`${c.a.name}, dreh dich langsam vor dem Spiegel im Kreis. ${c.b.name}, sag zu jedem Teil, was dir daran gefällt.`);
+T(2,null,c=>`${c.a.name}, was hast du an, das ${c.b.name} heute noch von dir nehmen wird?`);
+TF(2,['mirror'],null,c=>`${c.a.name}, was siehst du am liebsten an dir, wenn du nackt vor dem Spiegel stehst?`);
+TF(2,['ice'],null,c=>`${c.a.name}, wie reagiert deine Haut auf Kälte – zusammenzucken oder aufatmen?`);
+TF(2,['tease'],null,c=>`${c.a.name}, was macht dich verrückter: angezogen warten oder nackt warten?`);
+T(2,null,c=>`${c.a.name}, welches Kleidungsstück von ${c.b.name} magst du am liebsten am Boden sehen?`);
+
+/* Stufe 3 – Oral */
+D(3,['ice'],0,c=>naked(c,'b')&&m(c,'b'),c=>{c.b.oral=1;},c=>`${c.a.name}, nimm ein Stück Eis in den Mund und leck ${cock(c,'b')}, solange es kalt ist.`);
+D(3,['ice'],0,c=>naked(c,'b')&&f(c,'b'),c=>{c.b.oral=1;},c=>`${c.a.name}, lass ein Stück Eis über ${pos(c,'b','a','m','Bauch')} schmelzen und leck die Spur bis zwischen die Beine.`);
+D(3,['tease'],0,c=>naked(c,'b')&&m(c,'b'),c=>{c.b.oral=1;},c=>`${c.a.name}, leck ${cock(c,'b')} nur mit der Zungenspitze, bis ${c.b.name} bettelt.`);
+D(3,['mirror'],0,c=>naked(c,'b')&&m(c,'b'),c=>{c.b.oral=1;},c=>`${c.a.name}, knie dich vor ${c.b.name} vor den Spiegel. ${c.b.name}, schau dabei zu.`);
+D(3,['mirror'],0,c=>naked(c,'b')&&f(c,'b'),c=>{c.b.oral=1;},c=>`${c.a.name}, leg ${c.b.name} vor den Spiegel und leck ${pn(c,'b','a')}, während ${pn(c,'b','n')} sich selbst zusieht.`);
+D(3,['dirty'],0,c=>naked(c,'b')&&f(c,'b'),c=>{c.b.oral=1;},c=>`${c.a.name}, leck ${c.b.name} und sag laut, wie ${pn(c,'b','n')} schmeckt.`);
+D(3,['deep'],0,c=>naked(c,'b')&&m(c,'b'),c=>{c.b.oral=1;},c=>`${c.a.name}, nimm ${cock(c,'b')} in den Hals und bleib drei Sekunden. ${c.b.name}, zähl mit.`);
+D(3,null,0,c=>naked(c,'b')&&f(c,'b'),c=>{c.b.oral=1;},c=>`${c.a.name}, küss ${c.b.name} auf den Mund und wander dann abwärts, bis du zwischen den Beinen ankommst.`);
+D(3,['dom'],1,c=>naked(c,'sub')&&m(c,'sub')&&f(c,'dom'),c=>{c.sub.oral=1;c.dom.dom++;},c=>`${c.dom.name}, setz dich aufs Gesicht von ${c.sub.name} und bleib, bis du zufrieden bist.`);
+D(3,['spank'],0,c=>naked(c,'a')&&f(c,'a'),c=>{c.a.oral=1;},c=>`${c.a.name}, knie dich hin. ${c.b.name}, gib ${pn(c,'a','d')} einen Klaps, bevor du ${pn(c,'a','a')} benutzt.`);
+D(3,['toy'],0,c=>naked(c,'b')&&f(c,'b'),c=>{c.b.oral=1;},c=>`${c.a.name}, leck ${c.b.name}, während ${pn(c,'b','n')} den Vibrator auf sich hält.`);
+D(3,['deep'],0,c=>naked(c,'b')&&m(c,'b'),c=>{c.b.oral=1;},c=>`${c.a.name}, nimm ${cock(c,'b')} so tief in den Mund, wie es geht, und lass ${c.b.name} den Takt bestimmen.`);
+T(3,c=>c.a.oral||c.b.oral,c=>`${c.a.name}, was macht dich beim Lecken schneller fertig: die Zunge oder der Blick?`);
+TF(3,['dirty'],c=>c.a.oral||c.b.oral,c=>`${c.a.name}, welches Wort von ${c.b.name} hat dich gerade fertig gemacht?`);
+TF(3,['ice'],null,c=>`${c.a.name}, lieber kalt im Mund oder warm auf der Haut?`);
+TF(3,['mirror'],c=>c.a.oral||c.b.oral,c=>`${c.a.name}, hast du dich beim Zuschauen selbst erwischt – und was hast du gedacht?`);
+T(3,null,c=>`${c.a.name}, was ist dir lieber: oben liegen oder unten dienen?`);
+
+/* Stufe 4 – Mit der Hand */
+D(4,['tease'],0,c=>naked(c,'b')&&m(c,'b'),c=>{c.b.hand=1;},c=>`${c.a.name}, nimm ${cock(c,'b')} in die Hand und hör erst auf, wenn ${c.b.name} dich anfleht.`);
+D(4,['tease'],0,c=>naked(c,'b')&&f(c,'b'),c=>{c.b.hand=1;},c=>`${c.a.name}, finger ${c.b.name} ganz langsam und hör jedes Mal auf, wenn ${pn(c,'b','n')} die Hüfte hebt.`);
+D(4,['mirror'],0,c=>naked(c,'a'),c=>{c.a.hand=1;},c=>`${c.a.name}, stell dich vor den Spiegel und mach es dir, während ${c.b.name} zusieht.`);
+D(4,['ice'],0,c=>naked(c,'b')&&f(c,'b'),c=>{c.b.hand=1;},c=>`${c.a.name}, führ ein Stück Eis an ${pos(c,'b','d','f','Pussy')} entlang und wärm ${pn(c,'b','a')} danach mit den Fingern.`);
+D(4,['dirty'],0,c=>naked(c,'b')&&m(c,'b'),c=>{c.b.hand=1;},c=>`${c.a.name}, wichs ${c.b.name} und sag ${pn(c,'b','d')} bei jedem Zug, was du als Nächstes tust.`);
+D(4,['dom'],1,c=>naked(c,'sub'),c=>{c.sub.hand=1;c.dom.dom++;},c=>`${c.dom.name}, setz dich hinter ${c.sub.name} und flüster ${pn(c,'sub','d')}, wie ${pn(c,'sub','n')} sich anfassen soll. ${c.sub.name}, mach genau das.`);
+D(4,['spank'],0,c=>naked(c,'a')&&m(c,'a'),c=>{c.a.hand=1;},c=>`${c.a.name}, wichs dich langsam. ${c.b.name}, gib ${pn(c,'a','d')} jedes Mal einen Klaps, wenn ${pn(c,'a','n')} schneller wird.`);
+D(4,['toy'],0,c=>naked(c,'b'),null,c=>`${c.a.name}, halt den Vibrator an ${pos(c,'b','d','m','Oberschenkel')} und nimm ihn erst weg, wenn ${c.b.name} „bitte“ sagt.`);
+D(4,['edge'],0,c=>naked(c,'b')&&f(c,'b'),c=>{c.b.edge=1;},c=>`${c.a.name}, bring ${c.b.name} mit den Fingern an den Rand und nimm die Hand genau dann weg.`);
+D(4,['hair'],0,c=>naked(c,'a')&&m(c,'a')&&naked(c,'b'),c=>{c.a.hand=1;},c=>`${c.a.name}, wichs dich, während ${c.b.name} dir ins Ohr atmet und an deinem Haar zieht.`);
+D(4,null,0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a')&&f(c,'b'),c=>{c.b.hand=1;},c=>`${c.a.name}, fahr mit der Hand zwischen ${c.b.name}s Beine und reib ${pn(c,'b','a')}, bis ${pn(c,'b','n')} nicht mehr stillhält.`);
+T(4,null,c=>`${c.a.name}, wie fühlt es sich an, wenn ${c.b.name} die Hand wegzieht?`);
+TF(4,['dirty'],null,c=>`${c.a.name}, welchen Satz sagst du nur, wenn du kurz davor bist?`);
+TF(4,['tease'],c=>c.a.edge||c.b.edge,c=>`${c.a.name}, wie lange hältst du es noch aus, wenn ${c.b.name} dich so neckt?`);
+TF(4,['ice'],null,c=>`${c.a.name}, was kitzelt mehr: Eis auf der Haut oder Finger danach?`);
+T(4,c=>c.a.hand||c.b.hand,c=>`${c.a.name}, wem gibst du die bessere Hand – dir oder ${c.b.name}?`);
+
+/* Stufe 5 – Ficken */
+D(5,['mirror'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a')&&f(c,'b'),c=>{c.b.fucked=1;},c=>`${c.a.name}, stell ${c.b.name} vor den Spiegel und nimm ${pn(c,'b','a')} langsam von hinten, mit Blick in den Spiegel.`);
+D(5,['mirror'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'b')&&f(c,'a'),c=>{c.a.fucked=1;},c=>`${c.a.name}, setz dich vor dem Spiegel auf ${cock(c,'b')} und schau euch beide an.`);
+D(5,['dirty'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a')&&f(c,'b'),c=>{c.b.fucked=1;},c=>`${c.a.name}, fick ${c.b.name} und sag laut, wem sie gehört.`);
+D(5,['tease'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a')&&f(c,'b'),c=>{c.b.fucked=1;},c=>`${c.a.name}, steck nur die Spitze rein und zieh dich zurück. Dreimal. ${c.b.name}, sag nichts dabei.`);
+D(5,['tease'],0,c=>naked(c,'a')&&naked(c,'b')&&f(c,'a')&&m(c,'b'),c=>{c.a.fucked=1;},c=>`${c.a.name}, reit ${cock(c,'b')} nur mit der Spitze und stopp jedes Mal, wenn ${c.b.name} die Augen schließt.`);
+D(5,['ice'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a')&&f(c,'b'),c=>{c.b.fucked=1;},c=>`${c.a.name}, fick ${c.b.name} langsam und halt ${pn(c,'b','d')} ein Stück Eis an den Nacken.`);
+D(5,['spank'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a')&&f(c,'b'),c=>{c.b.fucked=1;},c=>`${c.a.name}, nimm ${c.b.name} im Takt. Nach jedem fünften Stoß gibt es einen Klaps.`);
+D(5,['bondage'],1,c=>naked(c,'sub')&&m(c,'dom')&&!c.sub.tied,c=>{c.sub.tied=1;c.sub.fucked=1;c.dom.dom++;},c=>`${c.dom.name}, fessel ${c.sub.name} an den Händen an den Bettpfosten und fick ${pn(c,'sub','a')} langsam.`);
+D(5,['plug'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a')&&f(c,'b'),c=>{c.b.fucked=1;},c=>`${c.a.name}, fick ${c.b.name}, während der Plug in ${pos(c,'b','d','m','Arsch')} steckt.`);
+D(5,['dp','toy'],0,c=>naked(c,'a')&&naked(c,'b')&&f(c,'a'),c=>{c.a.fucked=1;},c=>`${c.a.name}, steck dir den Vibrator dazu, während ${c.b.name} dich fickt.`);
+D(5,['hair'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a')&&f(c,'b'),c=>{c.b.fucked=1;},c=>`${c.a.name}, fick ${c.b.name} und zieh ${pn(c,'b','a')} dabei an den Haaren nach hinten.`);
+D(5,['dirty'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'b')&&f(c,'a'),c=>{c.a.fucked=1;},c=>`${c.a.name}, sag ${pn(c,'b','d')} ins Ohr, wohin ${pn(c,'b','n')} dich ficken soll.`);
+D(5,null,0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a')&&f(c,'b'),c=>{c.b.fucked=1;},c=>`${c.a.name}, fick ${c.b.name} und halt dabei ihren Blick fest. Kein Blinzeln.`);
+T(5,c=>c.a.fucked||c.b.fucked,c=>`${c.a.name}, welche Stellung hat dich überrascht?`);
+TF(5,['dirty'],c=>c.a.fucked||c.b.fucked,c=>`${c.a.name}, was hat ${c.b.name} dir ins Ohr gesagt, das dich fertig gemacht hat?`);
+TF(5,['mirror'],c=>c.a.fucked||c.b.fucked,c=>`${c.a.name}, wie war es, sich dabei im Spiegel zuzusehen?`);
+TF(5,['tease'],null,c=>`${c.a.name}, was quält dich mehr: warten müssen oder nicht kommen dürfen?`);
+T(5,null,c=>`${c.a.name}, was brauchst du, um völlig loszulassen?`);
+
+/* Stufe 6 – Abspritzen */
+D(6,['dirty'],0,c=>naked(c,'a')&&m(c,'a'),null,c=>`${c.a.name}, wichs dich und sag bei jedem Zug laut, wie kurz du davor bist.`);
+D(6,['mirror'],0,c=>naked(c,'b')&&m(c,'a')&&c.b.fucked,c=>{c.a.came++;},c=>`${c.a.name}, fick ${c.b.name} vor dem Spiegel und spritz ${pn(c,'b','d')} dabei auf den Bauch.`);
+D(6,['tease','edge'],0,c=>naked(c,'b')&&m(c,'a')&&c.b.edge,c=>{c.b.came++;},c=>`${c.a.name}, sag ${pn(c,'b','d')}, dass ${pn(c,'b','n')} jetzt kommen darf – aber erst nach zehn langsamen Zügen.`);
+D(6,['ice','edge'],0,c=>naked(c,'a')&&m(c,'a'),c=>{c.a.edge=1;},c=>`${c.a.name}, wichs dich bis kurz davor und halt ein Stück Eis an den Hals, bis das Zittern nachlässt.`);
+D(6,['edge'],0,c=>naked(c,'a')&&f(c,'a'),c=>{c.a.edge=1;},c=>`${c.a.name}, finger dich bis kurz davor, stopp und zähl laut bis zwanzig. Erst dann weiter.`);
+D(6,['swallow'],0,c=>naked(c,'a')&&m(c,'b')&&c.a.oral,c=>{c.b.came++;},c=>`${c.b.name}, spritz in den Mund von ${c.a.name}. ${c.a.name}, schluck alles und zeig ${pn(c,'b','d')} die leere Zunge.`);
+D(6,['cum'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a'),null,c=>`${c.a.name}, spritz ${c.b.name} auf die Brust und verteil es mit den Fingerspitzen.`);
+D(6,['plug','anal'],0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'a'),c=>{c.b.fucked=1;},c=>`${c.a.name}, steck ${c.b.name} den Plug in den Arsch und spritz ${pn(c,'b','d')} danach auf den Po.`);
+D(6,['blind'],0,c=>naked(c,'b')&&m(c,'a')&&c.b.fucked,c=>{c.b.creamed=1;},c=>`${c.a.name}, setz ${c.b.name} die Augenbinde auf und spritz ${pn(c,'b','d')} ohne Vorwarnung in die Pussy.`);
+D(6,['daddy'],0,c=>naked(c,'b')&&m(c,'a')&&c.b.fucked,c=>{c.b.creamed=1;},c=>`${c.b.name}, sag „Danke, ${DN(c,'a')}“, nachdem ${c.a.name} in dich gespritzt hat.`);
+D(6,['toy','edge'],0,c=>naked(c,'a')&&f(c,'a'),c=>{c.a.edge=1;},c=>`${c.a.name}, setz den Vibrator an und dreh auf, sobald ${c.b.name} nickt. ${c.b.name}, sag ${pn(c,'a','d')}, wann.`);
+T(6,c=>c.a.came||c.b.came,c=>`${c.a.name}, wohin hättest du es am liebsten – und warum genau dorthin?`);
+TF(6,['dirty'],c=>c.a.came||c.b.came,c=>`${c.a.name}, was hast du beim Kommen gesagt oder gedacht?`);
+TF(6,['mirror'],c=>c.a.came||c.b.came,c=>`${c.a.name}, wie sahst du im Spiegel aus, als es passiert ist?`);
+TF(6,['tease'],null,c=>`${c.a.name}, wie fühlt es sich an, wenn ${c.b.name} dich kommen lässt – oder eben nicht?`);
+T(6,null,c=>`${c.a.name}, was war der Moment, in dem du wusstest, dass du es nicht mehr aufhalten kannst?`);
+
+/* Stufe 7 – Gefesselt */
+D(7,['bondage','ice','edge'],1,c=>c.sub.tied&&naked(c,'sub'),c=>{c.sub.edge=1;c.dom.dom++;},c=>`${c.dom.name}, fahr ${c.sub.name} mit einem Stück Eis über den Bauch, bis ${pn(c,'sub','n')} zittert. ${c.sub.name}, du darfst nicht ausweichen.`);
+D(7,['bondage','dirty'],1,c=>c.sub.tied&&naked(c,'sub'),c=>{c.dom.dom++;},c=>`${c.dom.name}, bring ${c.sub.name} dazu, laut zu sagen: „Ich will, dass du weitermachst.“ ${c.sub.name}, sag es erst, wenn du es wirklich meinst.`);
+D(7,['bondage','mirror'],1,c=>c.sub.tied&&naked(c,'sub'),G,c=>`${c.dom.name}, stell ${c.sub.name} gefesselt vor den Spiegel und lass ${pn(c,'sub','a')} sich selbst ansehen.`);
+D(7,['bondage','spank','edge'],1,c=>c.sub.tied&&naked(c,'sub'),c=>{c.sub.edge=1;c.dom.dom++;},c=>`${c.dom.name}, gib ${c.sub.name} zehn langsame Klapse. ${c.sub.name}, zähl jeden laut.`);
+D(7,['bondage','edge','tease'],1,c=>c.sub.tied&&naked(c,'sub'),c=>{c.sub.edge=1;c.dom.dom++;},c=>`${c.dom.name}, bring ${c.sub.name} an den Rand und geh weg. ${c.sub.name}, du wartest, bis ${c.dom.name} zurückkommt.`);
+D(7,['bondage','toy'],1,c=>c.sub.tied&&naked(c,'sub')&&f(c,'sub'),c=>{c.sub.hand=1;c.dom.dom++;},c=>`${c.dom.name}, leg den Vibrator auf ${pos(c,'sub','a','f','Pussy')}. ${c.sub.name}, rühr dich nicht, bis ${c.dom.name} es sagt.`);
+D(7,['bondage','gag'],1,c=>c.sub.tied&&naked(c,'sub'),G,c=>`${c.dom.name}, knebel ${c.sub.name} und stell ${pn(c,'sub','a')} so hin, dass du ${pn(c,'sub','a')} immer im Blick hast.`);
+D(7,['bondage','anal'],1,c=>c.sub.tied&&m(c,'dom')&&naked(c,'sub'),c=>{c.sub.fucked=1;c.dom.dom++;},c=>`${c.dom.name}, fick ${c.sub.name} in den Arsch, während ${pn(c,'sub','n')} gefesselt ist.`);
+D(7,['bondage','hair'],1,c=>c.sub.tied,G,c=>`${c.dom.name}, zieh ${c.sub.name} am Haar den Kopf zurück und küss ${pn(c,'sub','a')}, bevor du irgendwas sagst.`);
+D(7,null,0,c=>naked(c,'a')&&naked(c,'b')&&m(c,'b')&&f(c,'a'),c=>{c.a.fucked=1;},c=>`${c.a.name}, reit ${cock(c,'b')} ein letztes Mal heute und schau ${pn(c,'b','a')} dabei an.`);
+D(7,['cum'],0,c=>naked(c,'b')&&m(c,'a')&&c.b.fucked,null,c=>`${c.a.name}, spritz ${c.b.name} auf die Brust und sag ${pn(c,'b','d')}: „Das gehört mir.“`);
+D(7,['edge'],0,c=>naked(c,'a')&&f(c,'a'),c=>{c.a.edge=1;},c=>`${c.a.name}, finger dich bis kurz davor und hör auf. ${c.b.name}, sag ihr, wann sie weitermachen darf.`);
+T(7,c=>c.a.tied||c.b.tied,c=>`${c.a.name}, was ging dir durch den Kopf, als die Fesseln geschlossen wurden?`);
+TF(7,['dirty'],c=>c.a.tied||c.b.tied,c=>`${c.a.name}, welches Wort hast du gesagt, das du ohne Fesseln nie sagst?`);
+TF(7,['mirror'],c=>c.a.tied||c.b.tied,c=>`${c.a.name}, wie sahst du gefesselt im Spiegel aus – stark oder ausgeliefert?`);
+TF(7,['tease'],null,c=>`${c.a.name}, was ist schlimmer: warten zu müssen oder zu wissen, dass es gleich weitergeht?`);
+T(7,null,c=>`${c.a.name}, was willst du, dass ${c.b.name} nach dem Finale noch tut?`);
+
+/* Halte-Aufgaben für die neuen Features */
+H(1,['tease'],0,c=>c.ar>=2,null,c=>`${c.a.name}, nimm die Hände weg. ${c.b.name}, du bleibst ruhig, bis ${c.a.name} von drei herunterzählt.`);
+H(2,['ice','edge'],0,c=>c.ar>=2,c=>{c.a.edge=1;},c=>`${c.a.name}, halt still. ${c.b.name}, fahr ein Stück Eis ganz langsam über ${pos(c,'a','a','m','Bauch')}, bis es geschmolzen ist und ${c.a.name} nicht mehr stillsitzen kann.`);
+H(3,['edge'],0,c=>c.ar>=2&&naked(c,'b')&&m(c,'b'),c=>{c.b.edge=1;},c=>`${c.a.name}, hör auf. ${c.b.name} atmet dreimal tief, dann darf deine Hand wieder hin.`);
+H(4,['tease','edge'],0,c=>c.ar>=2&&naked(c,'a')&&naked(c,'b'),c=>{c.a.edge=1;},c=>`${c.a.name}, bleib genau so, wie du bist. Keine Hand rührt sich, bis ${c.b.name} es sagt.`);
+H(6,['edge'],0,c=>c.ar>=2&&naked(c,'a')&&naked(c,'b')&&m(c,'a')&&f(c,'b')&&c.b.fucked,c=>{c.b.edge=1;},c=>`${c.a.name}, bleib in ${c.b.name} und rühr dich nicht. ${c.b.name}, du zählst bis dreißig, bevor du dich bewegen darfst.`);
+H(7,['bondage','edge'],1,c=>c.ar>=2&&c.sub.tied&&naked(c,'sub'),c=>{c.sub.edge=1;c.dom.dom++;},c=>`${c.dom.name}, ${c.sub.name} bleibt gefesselt und still, bis du die Hand hebst. Kein Wort.`);
+
+/* Neue Bestrafungen */
+P(0,null,null,null,c=>`${c.sub.name}, sag ${c.dom.name} dreimal laut: „Ich habe versagt.“`);
+P(0,null,null,null,c=>`${c.sub.name}, schau ${c.dom.name} an und zähl langsam bis zwanzig. Blinzeln ist verboten.`);
+P(0,['dirty'],null,null,c=>`${c.sub.name}, sag ${c.dom.name} ins Ohr, was du verdient hast.`);
+P(1,['tease','edge'],null,c=>{c.sub.edge=1;},c=>`${c.sub.name}, Hände weg. ${c.dom.name} entscheidet, wann du wieder anfassen darfst.`);
+P(1,['spank'],null,null,c=>`${c.sub.name}, stell dich an die Wand, Hände an die Wand. ${c.dom.name}, fünf Klapse.`);
+P(1,['mirror'],null,null,c=>`${c.sub.name}, stell dich vor den Spiegel und sag laut, was du getan hast.`);
+P(1,['ice'],null,null,c=>`${c.sub.name}, halt ein Stück Eis in der Hand, bis es geschmolzen ist. Kein Laut.`);
+P(1,['edge'],c=>naked(c,'sub')&&f(c,'sub'),c=>{c.sub.edge=1;},c=>`${c.sub.name}, knie dich hin und halt zwei Minuten still. ${c.dom.name} sieht einfach zu.`);
+P(2,['dirty','humil'],null,c=>{c.dom.dom++;},c=>`${c.sub.name}, bedank dich bei ${c.dom.name} für die Strafe. Und zwar so, dass ${c.dom.name} es glaubt.`);
+P(2,['bondage'],c=>!c.sub.tied,c=>{c.sub.tied=1;c.dom.dom++;},c=>`${c.dom.name}, fessel ${c.sub.name} und lass ${pn(c,'sub','a')} fünf Minuten so warten.`);
+P(2,['plug'],null,null,c=>`${c.sub.name}, Plug rein. ${c.dom.name}, du entscheidest, wann er wieder rauskommt.`);
+P(2,['edge'],c=>m(c,'sub'),c=>{c.sub.edge=1;c.dom.dom++;},c=>`${c.sub.name}, Eier in die Hand nehmen und zwanzig Sekunden drücken. ${c.dom.name}, zähl mit.`);
 
 /* ---------- Auswahl ---------- */
 function featOk(t){return t.f.every(fl=>S.feat[fl]);}
