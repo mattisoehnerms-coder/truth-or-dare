@@ -124,6 +124,10 @@ button{font-family:inherit}
 .finale.pulse{animation:pulse 1.8s ease-in-out infinite}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
 .actions .finale{margin-top:0}
+.card .k.cnc{color:#fb7185}
+.cncbtn{width:100%;margin-top:3px;border:0;border-radius:12px;font-size:.9rem;font-weight:700;padding:8px 0;cursor:pointer;color:#fff;background:linear-gradient(135deg,#7c3aed,#db2777);box-shadow:0 10px 34px rgba(219,39,119,.4);transition:transform .15s}
+.cncbtn:active{transform:scale(.98)}
+.cncbtn:disabled{opacity:.45;box-shadow:none}
 .tov{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,3,12,.84);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .tbox{width:100%;max-width:420px;padding:30px 24px;text-align:center}
 .tlbl{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin:0 0 6px}
@@ -193,7 +197,7 @@ button{font-family:inherit}
   .phres{width:30px;height:30px}
   .phitem{padding:8px}
   .phnote a{padding:10px 14px;font-size:.85rem}
-  .punish,.finale,.actions button{padding-top:12px;padding-bottom:12px}
+  .punish,.finale,.cncbtn,.actions button{padding-top:12px;padding-bottom:12px}
 }
 </style>
 </head>
@@ -276,6 +280,7 @@ button{font-family:inherit}
     </div>
     <button class="punish" id="punbtn" type="button">Bestrafung</button>
     <button class="finale" id="finbtn" type="button">Finale – jetzt kommen</button>
+    <button class="cncbtn" id="cncbtn" type="button" hidden>CNC-Rollenspiel</button>
     <div class="foot">
       <button class="link" id="skip">Überspringen</button>
       <button class="link" id="logbtn">Verlauf</button>
@@ -373,11 +378,53 @@ const FEATS=[['toy','Vibrator / Spielzeug'],['creampie','Creampie'],['anal','In 
 ['swallow','Sperma schlucken'],['lick','Sperma aus der Pussy lecken'],['multi','Mehrfach abspritzen lassen'],
 ['longedge','Lange Edging-Phasen'],['humil','Sehr demütigende Formulierungen'],['force','Zwang / „Du hast keine Wahl“'],
 ['spank','Klaps & Züchtigung'],['blind','Augenbinde'],['gag','Knebel'],['plug','Anal-Plug'],
-['ice','Eiswürfel'],['mirror','Vor dem Spiegel'],['dirty','Dirty Talk / laut sagen'],['tease','Necken & hinhalten']];
+['ice','Eiswürfel'],['mirror','Vor dem Spiegel'],['dirty','Dirty Talk / laut sagen'],['tease','Necken & hinhalten'],['cnc','CNC-Rollenspiel']];
 const LVCOL=[['#8b5cf6','#3b82f6'],['#818cf8','#38bdf8'],['#a855f7','#ec4899'],['#ec4899','#fb7185'],['#fb923c','#f43f5e'],['#f43f5e','#d946ef'],['#f59e0b','#f43f5e'],['#ef4444','#7c3aed']];
 let S=null, recent=[], VOICE=null, toastT=0, WL=null, phCurSrc='', phDrag=null, phSnapIdx=0;
 
-const newP=(name,g)=>({name,g,rock:false,clo:{hose:true,rock:false,top:true,bra:g==='f',under:true,socks:true},oral:0,hand:0,fucked:0,creamed:0,tied:0,edge:0,came:0,dom:0});
+const newP=(name,g)=>({name,g,rock:false,clo:{hose:true,rock:false,top:true,bra:g==='f',under:true,socks:true},oral:0,hand:0,fucked:0,creamed:0,tied:0,edge:0,came:0,dom:0,squirt:0});
+/* ---------- CNC-Rollenspiel ----------
+   Feste Szene in sieben Schritten. Nur wenn Feature `cnc` an ist, beide nackt sind und es Frau und Mann gibt.
+   Alles ist vorher abgesprochenes Rollenspiel: die Frau sagt Nein, der Mann macht weiter. Kein echtes Nein, keine echte Gewalt. */
+const isNaked=p=>!p.clo.top&&!p.clo.bra&&!p.clo.under;
+function cncRole(p){
+  const a=p[0],b=p[1];
+  if(a.g==='f'&&b.g==='m')return {f:a,m:b};
+  if(a.g==='m'&&b.g==='f')return {f:b,m:a};
+  return null;
+}
+const CNC=[
+  {fx:null,txt:c=>`CNC-Rollenspiel. Alles ist vorher abgesprochen: ${c.cnc.f.name} spielt die Frau, die Nein sagt, ${c.cnc.m.name} hört nicht darauf. Kein echtes Nein, keine echte Gewalt – nur die Szene.`},
+  {fx:c=>{c.cnc.f.hand=1;c.cnc.f.squirt=1;c.cnc.m.dom++;},txt:c=>`${c.cnc.m.name}, ${c.cnc.f.name} sagt Nein, und du hörst nicht auf. Du drückst sie auf den Rücken, hältst sie fest und fingerst ihre Pussy – erst langsam, dann immer härter, egal wie sehr sie sich wehrt. Sie zappelt und sagt Nein, und du machst weiter, bis sie kommt und dir entgegenspritzt.`},
+  {fx:c=>{c.cnc.f.oral=1;c.cnc.m.came++;c.cnc.m.dom++;},txt:c=>`${c.cnc.m.name}, dann drückst du ${c.cnc.f.name} auf die Knie und ihren Kopf auf deinen Schwanz. Sie würgt, sie schüttelt den Kopf, sie sagt Nein – und du hältst sie fest und fickst ihr den Mund, bis du kommst. Danach ziehst du raus und verreibst dein Sperma auf ihren Titten.`},
+  {fx:c=>{c.cnc.f.fucked=1;c.cnc.m.dom++;},txt:c=>`${c.cnc.m.name}, du ziehst sie hoch und schiebst deinen Schwanz ein paar Mal in ihre nasse Pussy – nur damit er schön rutschig wird. Sie zuckt zusammen, du stöhnst, und du machst weiter, ohne zu fragen.`},
+  {fx:c=>{c.cnc.m.hand=1;c.cnc.m.came++;},txt:c=>`${c.cnc.m.name}, jetzt nimmst du ihre Hand und legst sie um deinen Schwanz. ${c.cnc.f.name}, du wichst ihn, langsam und dann schneller, bis er kommt. Sein Sperma spritzt über deinen ganzen Körper – Bauch, Brüste, Hals – und du verreibst es dir, bis deine Haut glänzt.`},
+  {fx:c=>{c.cnc.m.came+=3;c.cnc.f.creamed=3;c.cnc.f.fucked++;c.cnc.m.dom++;},txt:c=>`${c.cnc.m.name}, jetzt fickst du ${c.cnc.f.name}, bis du dreimal in ihre Pussy gekommen bist. Egal, ob du nicht mehr kannst – du machst weiter, hart und tief, und sie zieht sich nicht weg. Nichts darf rauslaufen: Alles bleibt drin und füllt ihre Pussy.`},
+  {fx:c=>{c.cnc.m.came++;c.cnc.f.creamed=4;c.cnc.f.fucked++;c.cnc.f.dom++;},txt:c=>`Jetzt dreht sich die Szene. ${c.cnc.f.name} drückt ${c.cnc.m.name} auf den Rücken, hält seine Hände über dem Kopf fest und setzt sich auf sein Gesicht. Er leckt sie sauber, bis sie kommt, und hat keine Wahl. Dann reitet sie seinen Schwanz, obwohl er nicht mehr kann, und lässt ihn ein letztes Mal in sich kommen – nichts läuft raus. Zum Schluss setzt sie sich zurück auf sein Gesicht und lässt ihn sein eigenes Sperma aus ihr lecken, bis sie zufrieden ist.`}
+];
+function cncShow(){
+  const r=cncRole(S.p);if(!r)return;
+  const i=S.cnc;if(i<1||i>CNC.length)return;
+  const step=CNC[i-1];
+  const c={a:S.p[S.turn],b:S.p[S.turn?0:1],ar:S.ar,cnc:r};
+  if(step.fx)step.fx(c);
+  const text=step.txt(c);
+  S.lastTaskIdx=-1;
+  logAdd('cnc',i,text);
+  present('cnc',i,text);
+  if(S.tts!=='aus')speak(text);
+}
+function cncNext(){
+  if(!S||!S.feat||!S.feat.cnc||S.favSession)return;
+  const r=cncRole(S.p);if(!r)return;
+  if(!isNaked(S.p[0])||!isNaked(S.p[1]))return;
+  if(S.cnc<1){
+    S.cnc=1;save();cncShow();return;
+  }
+  if(S.cnc<CNC.length){S.cnc++;save();cncShow();return;}
+  if(S.cnc===CNC.length){S.cnc=CNC.length+1;save();render(null);}
+}
+$('cncbtn').addEventListener('click',cncNext);
 /* ---------- Sound & Haptik ---------- */
 let ACTX=null;
 const getCtx=()=>{if(!ACTX){try{ACTX=new (window.AudioContext||window.webkitAudioContext)();}catch(e){ACTX=null;}}return ACTX;};
@@ -1123,8 +1170,9 @@ function logOpen(){
   const sb=$('stats');if(sb)sb.innerHTML=chips.map(([k,v])=>`<span>${k}: <b>${esc(String(v))}</b></span>`).join('');
   if(!S.log||!S.log.length){box.innerHTML='<div class="le"><i>noch nichts</i></div>';}
   else S.log.forEach(e=>{
-    const k=e.kind==='truth'?'Wahrheit':e.kind==='pun'?'Bestrafung':e.kind==='fin'?'Finale':'Pflicht';
-    box.insertAdjacentHTML('beforeend',`<div class="le"><i>${k}${e.lvl!==''&&e.kind!=='fin'?' · L'+e.lvl:''}</i><b>${esc(e.txt.slice(0,120))}</b></div>`);
+    const k=e.kind==='truth'?'Wahrheit':e.kind==='pun'?'Bestrafung':e.kind==='fin'?'Finale':e.kind==='cnc'?'CNC':'Pflicht';
+    const lvTxt=e.kind==='cnc'?' · Schritt '+e.lvl:(e.lvl!==''&&e.kind!=='fin'?' · L'+e.lvl:'');
+    box.insertAdjacentHTML('beforeend',`<div class="le"><i>${k}${lvTxt}</i><b>${esc(e.txt.slice(0,120))}</b></div>`);
   });
   $('lov').hidden=false;
 }
@@ -1139,7 +1187,7 @@ function tags(x){
   if(c.socks)s.push(['Socken','']);
   if(x.oral)s.push([x.oral+'× oral','hot']);if(x.hand)s.push([x.hand+'× Hand','hot']);if(x.fucked)s.push([x.fucked+'× gefickt','hot']);
   if(x.creamed)s.push([x.creamed+'× Creampie','hot']);if(x.came)s.push([x.came+'× gekommen','hot']);
-  if(x.edge)s.push(['am Rand','hot']);if(x.tied)s.push(['gefesselt','hot']);
+  if(x.squirt)s.push(['gesquirtet','hot']);if(x.edge)s.push(['am Rand','hot']);if(x.tied)s.push(['gefesselt','hot']);
   return s.map(([t,h])=>`<s class="${h}">${t}</s>`).join('');
 }
 function bodySvg(p){
@@ -1180,6 +1228,20 @@ function render(t,kind,c){
   $('finbtn').disabled=!finUnlock||S.final;
   $('finbtn').classList.toggle('pulse',finOk);
   $('finbtn').textContent=finOk?'Finale – du bist bereit':S.final?'Finale gespielt':finUnlock?'Finale':'Finale · ab L6';
+  // CNC-Rollenspiel: startet erst, wenn beide nackt sind. Danach führt der Knopf Schritt für Schritt durch die Szene.
+  const cb=$('cncbtn');
+  if(cb){
+    const cr=cncRole(S.p), cncOn=!!(S.feat&&S.feat.cnc)&&!S.favSession;
+    cb.hidden=!cncOn;
+    if(cncOn){
+      if(S.cnc>CNC.length){cb.disabled=true;cb.textContent='CNC-Rollenspiel beendet';}
+      else if(!cr){cb.disabled=true;cb.textContent='CNC-Rollenspiel · braucht Frau und Mann';}
+      else if(!isNaked(S.p[0])||!isNaked(S.p[1])){cb.disabled=true;cb.textContent='CNC-Rollenspiel · erst wenn alle nackt sind';}
+      else if(S.cnc>=CNC.length){cb.disabled=false;cb.textContent='CNC-Rollenspiel · Szene beenden';}
+      else if(S.cnc>=1){cb.disabled=false;cb.textContent='CNC-Rollenspiel · Weiter → '+(S.cnc+1)+'/'+CNC.length;}
+      else{cb.disabled=false;cb.textContent='CNC-Rollenspiel starten';}
+    }
+  }
   if(S.only){$('truth').disabled=true;$('dare').disabled=false;$('punbtn').disabled=false;}
   // Bewertungs-Buttons nur zeigen, wenn eine Aufgabe angezeigt wird.
   const showRate=S.lastK&&S.lastK!=='start'&&S.lastK!=='none'&&S.lastTaskIdx>=0&&!!TASKS[S.lastTaskIdx];
@@ -1213,8 +1275,8 @@ function render(t,kind,c){
   document.querySelectorAll('#arow button').forEach((b,i)=>b.classList.toggle('on',i===S.ar));
   const card=$('card');card.classList.remove('in');void card.offsetWidth;card.classList.add('in');
   const k=S.lastK,l=S.lastL;
-  $('k').textContent=k==='truth'?'Wahrheit · '+LEVELS[l]:k==='pun'?'Bestrafung · Nr. '+S.pun:k==='fin'?'Finale':k==='start'||k==='none'?'':'Pflicht · '+LEVELS[l];
-  $('k').className='k'+(k==='truth'?' truth':k==='pun'?' pun':k==='fin'?' fin':'');
+  $('k').textContent=k==='truth'?'Wahrheit · '+LEVELS[l]:k==='pun'?'Bestrafung · Nr. '+S.pun:k==='fin'?'Finale':k==='cnc'?'CNC-Rollenspiel · '+(S.cnc>CNC.length?'beendet':S.cnc+'/'+CNC.length):k==='start'||k==='none'?'':'Pflicht · '+LEVELS[l];
+  $('k').className='k'+(k==='truth'?' truth':k==='pun'?' pun':k==='fin'?' fin':k==='cnc'?' cnc':'');
   $('txt').textContent=S.lastTxt||'';
   phSync();
 }
@@ -1281,7 +1343,7 @@ function buildS(){
   b.rock=!!cB.rock;b.clo={hose:!!cB.hose,rock:gb==='f'&&!!cB.rock,top:!!cB.top,bra:gb==='f'&&!!cB.bra,under:!!cB.under,socks:!!cB.socks};
   const feat={};FEATS.forEach(([id])=>feat[id]=document.querySelector(`[data-feat="${id}"]`).classList.contains('on'));
   return S={p:[a,b],level:0,cnt:0,turn:0,only:$('onlyc').checked,feat:feat,ar:1,pun:0,tone:0,lastK:'start',lastL:0,lastTxt:'Wahrheit oder Pflicht?',log:[],final:0,auto:true,tts:'aus',started:Date.now(),
-    stat:{dare:0,truth:0},voice:'',ratings:{},favOnly:false,favSession:false,favPlayed:[],tv:2,sound:true,theme:'dark',lastTaskIdx:-1,
+    stat:{dare:0,truth:0},voice:'',ratings:{},favOnly:false,favSession:false,favPlayed:[],tv:2,sound:true,theme:'dark',lastTaskIdx:-1,cnc:0,
     ph:{on:phTmp.on,x:phTmp.x,y:phTmp.y,w:phTmp.w,h:phTmp.h,url:phTmp.url,surl:phTmp.surl||''}};
 }
 $('go').addEventListener('click',()=>{
@@ -1302,7 +1364,7 @@ $('reset').addEventListener('click',()=>{S=null;page2=false;recent=[];try{localS
 S=load();if(S&&!(S.p&&S.p.length===2&&Number.isInteger(S.level)&&S.feat))S=null;
 if(S){setAr(S.ar==null?1:S.ar);S.pun=S.pun||0;S.only=!!S.only;S.log=S.log||[];S.final=S.final||0;S.auto=!S.auto?true:S.auto;S.tts=S.tts||'aus';if(S.tts!=='aus'&&S.tts!=='an')S.tts='an';S.voice=S.voice||'';S.started=S.started||Date.now();S.stat=S.stat||{dare:0,truth:0};S.p.forEach(p=>p.came=p.came||0);
   FEATS.forEach(([id])=>{if(!(id in S.feat))S.feat[id]=false;});
-  delete S.cnc;delete S.paused;delete S.after;delete S.feat.nc;delete S.feat.neko;
+  S.cnc=Number.isInteger(S.cnc)&&S.cnc>=0?S.cnc:0;delete S.paused;delete S.after;delete S.feat.nc;delete S.feat.neko;
   if(S.lastK==='safeword'){S.final=0;S.lastK='start';S.lastL=0;S.lastTxt='Wahrheit oder Pflicht?';S.log=(S.log||[]).filter(e=>e.kind!=='safeword');}
   S.ratings=S.ratings||{};S.favOnly=!!S.favOnly;S.sound=S.sound!==false;S.theme=S.theme||'dark';
   S.lastTaskIdx=Number.isInteger(S.lastTaskIdx)?S.lastTaskIdx:-1;
@@ -1333,7 +1395,7 @@ function setAr(v){
 document.querySelectorAll('#arow button').forEach((b,i)=>b.addEventListener('click',()=>{
   setAr(i);S.auto=false;save();render(null);
 }));
-$('skip').addEventListener('click',()=>{ if((S.lastK==='dare'||S.lastK==='pun'))punish('skip');else if(S.lastK==='fin')finale();else show('truth'); });
+$('skip').addEventListener('click',()=>{ if((S.lastK==='dare'||S.lastK==='pun'))punish('skip');else if(S.lastK==='fin')finale();else if(S.lastK==='cnc'&&S.cnc<=CNC.length)cncNext();else show('truth'); });
 
 /* ---------- TTS (dominante Stimme) ---------- */
 function allVoices(){
